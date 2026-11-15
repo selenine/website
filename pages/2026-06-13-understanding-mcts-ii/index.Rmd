@@ -64,7 +64,7 @@ where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the
 
 Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in
 $$
-\hat{\pi}(b)=\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}
+\frac{\partial\hat{\pi}(b)}{\partial n_{a}}=\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}
 $$
 the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ _somewhere_). Writing $\delta_{ab}$ for the "increment function" <aside> Better known as the _Kronecker delta_ </aside> that equals $1$ if $b=a$ and $0$ if not, we get that
 $$
