@@ -2,7 +2,7 @@
   <title>MCTS stage 3 — Evaluation</title>
   <desc>Instead of a rollout, the network fθ scores the just-expanded leaf Bxc6 directly. A small network glyph emits an arrow to the leaf, and a symbolic value meter v sits beside it — no numbers, no simulation playout.</desc>
   <defs>
-    <marker id="ev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c7d2fe"></path></marker>
+    <marker id="ev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"></path></marker>
   </defs>
   
 
@@ -47,7 +47,7 @@
   <text class="tag" x="166" y="402" text-anchor="start" dominant-baseline="central">bxc6</text>
 
   <rect class="net" x="216" y="400" width="110" height="58" rx="8"></rect>
-  <text x="271" y="416" text-anchor="middle" fill="#c7d2fe" font-size="12" font-style="italic">fθ</text>
+  <text class="netlbl" x="271" y="416" text-anchor="middle">fθ</text>
   <line class="netl" x1="236" y1="432" x2="261" y2="439"></line>
   <line class="netl" x1="236" y1="446" x2="261" y2="439"></line>
   <line class="netl" x1="261" y1="439" x2="291" y2="439"></line>
@@ -55,13 +55,13 @@
   <circle class="netd" cx="236" cy="446" r="2.5"></circle>
   <circle class="netd" cx="261" cy="439" r="2.5"></circle>
   <circle class="netd" cx="291" cy="439" r="2.5"></circle>
-  <line stroke="#a5b4fc" stroke-width="1.5" x1="216" y1="420" x2="149.4" y2="367.4" marker-end="url(#ev)"></line>
+  <line class="edgenet" x1="216" y1="420" x2="149.4" y2="367.4" marker-end="url(#ev)"></line>
   <rect class="meter" x="158" y="336" width="34" height="7" rx="2"></rect>
   <rect class="meterf" x="158" y="336" width="20" height="7" rx="2"></rect>
   <text class="tag" x="196" y="339" text-anchor="start" dominant-baseline="central">v</text>
 
   <rect class="net" x="28" y="471" width="18" height="14" rx="3"></rect>
-  <text class="lgd" x="54" y="480" dominant-baseline="central" fill="#c7d2fe">value net fθ</text>
+  <text class="lgd" x="54" y="480" dominant-baseline="central">value net fθ</text>
   <rect class="meter" x="210" y="476" width="30" height="7"></rect>
   <rect class="meterf" x="210" y="476" width="18" height="7"></rect>
   <text class="lgd" x="248" y="480" dominant-baseline="central">leaf value v (no simulation)</text>

@@ -1,0 +1,122 @@
+/* Search-tree diagrams (assets/*.svg). Greyscale: the selected path is ink
+   and heavier, everything else muted or faint. Colours come from the theme
+   tokens, so the diagrams follow light/dark mode. */
+
+.fig-media svg text {
+  font-size: 13px;
+}
+
+/* move labels and legend */
+.fig-media svg .mv,
+.fig-media svg .lgd {
+  fill: var(--muted);
+}
+
+.fig-media svg .mvp,
+.fig-media svg .tag {
+  fill: var(--ink);
+  font-weight: 500;
+}
+
+/* pruned moves: muted (faint is too low-contrast for text), de-emphasised
+   by italics and the dashed edges instead */
+.fig-media svg .mvx,
+.fig-media svg .pl {
+  fill: var(--muted);
+  font-style: italic;
+}
+
+.fig-media svg .tag {
+  font-size: 12px;
+}
+
+/* legend and "(pruned)" notes in the serif: narrower than mono, so they fit
+   the positions the diagrams were laid out with */
+.fig-media svg .lgd,
+.fig-media svg .pl {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+}
+
+/* edges */
+.fig-media svg line {
+  stroke-width: 1.25;
+}
+
+.fig-media svg .edge {
+  stroke: var(--faint);
+}
+
+.fig-media svg .edgep,
+.fig-media svg .edgeback,
+.fig-media svg .edgenet,
+.fig-media svg .cut {
+  stroke: var(--ink);
+}
+
+.fig-media svg .edgep,
+.fig-media svg .edgeback,
+.fig-media svg .edgenet {
+  stroke-width: 2.25;
+}
+
+.fig-media svg .edgex {
+  stroke: var(--faint);
+  stroke-dasharray: 5 4;
+}
+
+.fig-media svg .edgenew,
+.fig-media svg .netl {
+  stroke: var(--muted);
+}
+
+.fig-media svg .arrowhead {
+  fill: var(--ink);
+}
+
+/* nodes */
+.fig-media svg .node {
+  fill: var(--bg);
+  stroke: var(--faint);
+}
+
+.fig-media svg .nodep,
+.fig-media svg .leaf {
+  fill: var(--wash);
+  stroke: var(--ink);
+}
+
+.fig-media svg .nodex {
+  fill: var(--bg);
+  stroke: var(--faint);
+  stroke-dasharray: 3 2;
+}
+
+.fig-media svg .nodenew,
+.fig-media svg .net {
+  fill: var(--wash);
+  stroke: var(--muted);
+}
+
+.fig-media svg .ring {
+  fill: none;
+  stroke: var(--muted);
+}
+
+/* value network glyph and meter */
+.fig-media svg .netd,
+.fig-media svg .meterf {
+  fill: var(--ink);
+}
+
+.fig-media svg .meter {
+  fill: var(--rule);
+}
+
+.fig-media svg .netlbl {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  fill: var(--muted);
+}

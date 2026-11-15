@@ -6,45 +6,33 @@
   <title>%%TITLE%%</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="%%ROOT_REL%%style.css">
+  %%HEAD_EXTRA%%
   %%MATH%%
-  <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);})();</script>
+  <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
   <script>window.__ROOT_REL__ = "%%ROOT_REL%%";</script>
 </head>
 <body data-page="%%PAGE_ID%%">
-  <canvas id="dotfield" class="dot-bg" aria-hidden="true"></canvas>
-  <div id="reading-progress" class="reading-progress"></div>
-  <header class="site-header">
-    <nav class="site-nav">
-      <div class="nav-brand"><a href="%%ROOT_REL%%index.html">%%NAV_BRAND%%</a></div>
-      <ul class="nav-links">%%NAV_ITEMS%%</ul>
-      <div class="nav-end">
-        <button class="search-btn" id="search-btn" aria-label="Search">Search <kbd>&#8984;K</kbd></button>
-        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode">◑</button>
-        <button class="nav-menu-btn" id="nav-menu-btn" aria-label="Open menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
-    </nav>
-  </header>
-  <main>
-    %%BODY%%
-  </main>
-  <footer class="site-footer">
-    <div class="footer-inner">
+  <div class="frame">
+    <header class="site-header">
+      <a class="site-name" href="%%ROOT_REL%%index.html">%%NAV_BRAND%%</a>
+      <nav class="site-nav" aria-label="Site">%%NAV_ITEMS%%</nav>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>
+      </button>
+    </header>
+    <main>
+      %%BODY%%
+    </main>
+    <footer class="site-footer">
       <span>%%FOOTER_LEFT%%</span>
-      <nav class="footer-links">%%FOOTER_LINKS%%</nav>
-    </div>
-  </footer>
-  <button id="back-to-top" class="back-to-top" aria-label="Back to top">&uarr; top</button>
-  <div id="search-overlay" class="search-overlay">
-    <div class="search-panel">
-      <div class="search-input-row">
-        <span class="search-prompt">&#8981;</span>
-        <input id="search-input" type="text" placeholder="search posts, projects&hellip;" autocomplete="off">
-        <kbd>esc</kbd>
-      </div>
+      <nav class="footer-links" aria-label="Elsewhere">%%FOOTER_LINKS%%</nav>
+    </footer>
+  </div>
+  <div id="search-overlay" class="search-overlay" hidden>
+    <div class="search-panel" role="dialog" aria-label="Search">
+      <input id="search-input" type="text" placeholder="search posts, projects…" autocomplete="off" aria-label="Search posts and projects">
       <div id="search-results" class="search-results"></div>
     </div>
   </div>

@@ -1,6 +1,6 @@
 <svg width="680" height="412" viewBox="0 0 680 412" xmlns="http://www.w3.org/2000/svg" role="img" data-themed="true">
   <title>Alpha-beta pruning chess search tree</title>
-  <desc>An abstract four-level minimax tree of circular nodes representing a chess search from the position after 1.e4 e5 2.Nf3 Nc6. Each edge is annotated with a plausible move. A purple principal variation runs from root to a leaf, several branches are pruned (shown as faded purple dashed edges with cut marks and pruned labels), and a legend at the bottom keys the line styles.</desc>
+  <desc>An abstract four-level minimax tree of circular nodes representing a chess search from the position after 1.e4 e5 2.Nf3 Nc6. Each edge is annotated with a plausible move. A bold principal variation runs from root to a leaf, several branches are pruned (shown as faded dashed edges with cut marks and pruned labels), and a legend at the bottom keys the line styles.</desc>
   
 
   <line class="edgep" x1="321.3" y1="71.7" x2="195.3" y2="150.5"></line>
@@ -47,21 +47,21 @@
   <text class="mvp" x="128" y="208" text-anchor="end" dominant-baseline="central">a6</text>
   <text class="mv" x="224" y="208" text-anchor="start" dominant-baseline="central">Nf6</text>
   <text class="mv" x="455" y="208" text-anchor="end" dominant-baseline="central">Bc5</text>
-  <text class="mvx" x="552" y="202" text-anchor="start" dominant-baseline="central">Nf6 (pruned)</text>
+  <text class="pl" x="552" y="202" text-anchor="start" dominant-baseline="central">Nf6 (pruned)</text>
 
   <text class="mv" x="72" y="306" text-anchor="end" dominant-baseline="central">Ba4</text>
   <text class="mvp" x="128" y="306" text-anchor="start" dominant-baseline="central">Bxc6</text>
   <text class="mv" x="232" y="306" text-anchor="end" dominant-baseline="central">O-O</text>
-  <text class="mvx" x="290" y="304" text-anchor="start" dominant-baseline="central">d3 (pruned)</text>
+  <text class="pl" x="290" y="304" text-anchor="start" dominant-baseline="central">d3 (pruned)</text>
   <text class="mv" x="392" y="306" text-anchor="end" dominant-baseline="central">c3</text>
   <text class="mv" x="448" y="306" text-anchor="start" dominant-baseline="central">O-O</text>
   <text class="mvx" x="552" y="306" text-anchor="end" dominant-baseline="central">d3</text>
   <text class="mvx" x="608" y="306" text-anchor="start" dominant-baseline="central">Ng5</text>
 
   <line class="edgep" x1="168" y1="394" x2="194" y2="394"></line>
-  <text class="mv" x="200" y="394" text-anchor="start" dominant-baseline="central">principal variation</text>
+  <text class="lgd" x="200" y="394" text-anchor="start" dominant-baseline="central">principal variation</text>
   <line class="edgex" x1="336" y1="394" x2="362" y2="394"></line>
-  <text class="mv" x="368" y="394" text-anchor="start" dominant-baseline="central">pruned</text>
+  <text class="lgd" x="368" y="394" text-anchor="start" dominant-baseline="central">pruned</text>
   <line class="edge" x1="430" y1="394" x2="456" y2="394"></line>
-  <text class="mv" x="462" y="394" text-anchor="start" dominant-baseline="central">searched</text>
+  <text class="lgd" x="462" y="394" text-anchor="start" dominant-baseline="central">searched</text>
 </svg>

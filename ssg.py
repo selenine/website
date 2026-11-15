@@ -16,14 +16,18 @@ Source layout:
     assets/                    static images, etc.
 
 Markdown extras:
-  :::theorem / :::proof / :::definition / :::remark / :::example / :::lemma
-    → styled callout blocks (content is processed as markdown)
+  :::thm Name / :::dfn Name / :::rmk Name
+    → amsthm-style blocks (plain / definition / remark), named freely and
+      numbered per name: ":::thm Lemma (Pinsker)" → "Lemma 1 (Pinsker)."
+  :::pf [Name]                 → proof, "Proof." … ∎
+  :::anything                  → <div class="anything"> (content is markdown)
   $...$  and  $$...$$          → rendered by MathJax
   ```lang  fenced code         → syntax-highlighted via Pygments
 """
 
 import datetime
 import http.server
+import itertools
 import json
 import os
 import re
@@ -31,6 +35,7 @@ import shutil
 import socketserver
 import subprocess
 import sys
+from html import escape, unescape
 from pathlib import Path
 
 import markdown
@@ -43,6 +48,7 @@ from markdown.extensions.md_in_html import MarkdownInHtmlExtension
 from markdown.extensions.tables import TableExtension
 from markdown.extensions.toc import TocExtension
 from markdown.preprocessors import Preprocessor
+from pygments.formatters import HtmlFormatter
 
 ROOT = Path(__file__).parent
 PAGES_DIR = ROOT / "pages"
@@ -62,39 +68,77 @@ def load_css():
 # ── Markdown extension: fenced divs (:::class ... :::) ────────────────────────
 
 
-class FencedDivPreprocessor(Preprocessor):
-    """Convert :::class\n...\n::: to <div class='class' markdown='1'>...</div>."""
+# Theorem-like environments: class → default name when none is given.
+ENV_DEFAULTS = {"thm": "Theorem", "dfn": "Definition", "rmk": "Remark", "pf": "Proof"}
 
-    OPEN = re.compile(r"^:::(\w+)\s*$")
+
+class FencedDivPreprocessor(Preprocessor):
+    """Convert :::class\n...\n::: to <div class='class' markdown='1'>...</div>.
+
+    For the environments in ENV_DEFAULTS the rest of the opening line is the
+    instance's name, optionally followed by a parenthesised note. Each name
+    keeps its own counter, so ":::thm Lemma" twice gives Lemma 1, Lemma 2.
+    Proofs are not numbered.
+    """
+
+    OPEN = re.compile(r"^:::(\w+)(?:[ \t]+(.*?))?\s*$")
     CLOSE = re.compile(r"^:::\s*$")
+    NAME = re.compile(r"^(.*?)\s*(\(.*\))?$")
+    # lines that can't take an inline label in front of them
+    BLOCK_START = re.compile(r"^(SSGMATH\d+ENDMATH$|```|<|[-+*] |\d+\. |#|>)")
 
     def run(self, lines):
-        new_lines, i = [], 0
+        self.counts = {}
+        return self._convert(lines)
+
+    def _label(self, cls, arg):
+        if cls not in ENV_DEFAULTS:
+            return ""
+        m = self.NAME.match(arg or "")
+        name = m.group(1) or ENV_DEFAULTS[cls]
+        note = f" {m.group(2)}" if m.group(2) else ""
+        if cls == "pf":
+            return f"{name}{note}."
+        n = self.counts[name] = self.counts.get(name, 0) + 1
+        return f"{name} {n}{note}."
+
+    def _prefix(self, lines, label):
+        span = f'<span class="env-label">{label}</span>'
+        for j, line in enumerate(lines):
+            if not line.strip():
+                continue
+            if self.BLOCK_START.match(line.lstrip()):
+                return lines[:j] + [span, ""] + lines[j:]
+            return lines[:j] + [f"{span} {line.lstrip()}"] + lines[j + 1 :]
+        return [span]
+
+    def _convert(self, lines):
+        out, i = [], 0
         while i < len(lines):
             m = self.OPEN.match(lines[i])
-            if m:
-                cls = m.group(1)
-                new_lines.append(f'<div class="{cls}" markdown="1">')
-                new_lines.append("")
+            if not m:
+                out.append(lines[i])
                 i += 1
-                depth = 1
-                while i < len(lines) and depth > 0:
-                    if self.OPEN.match(lines[i]):
-                        depth += 1
-                        new_lines.append(lines[i])
-                    elif self.CLOSE.match(lines[i]):
-                        depth -= 1
-                        if depth > 0:
-                            new_lines.append(lines[i])
-                    else:
-                        new_lines.append(lines[i])
-                    i += 1
-                new_lines.append("")
-                new_lines.append("</div>")
-            else:
-                new_lines.append(lines[i])
+                continue
+            cls = m.group(1)
+            label = self._label(cls, m.group(2))
+            i += 1
+            depth, inner = 1, []
+            while i < len(lines):
+                if self.OPEN.match(lines[i]):
+                    depth += 1
+                elif self.CLOSE.match(lines[i]):
+                    depth -= 1
+                    if depth == 0:
+                        i += 1
+                        break
+                inner.append(lines[i])
                 i += 1
-        return new_lines
+            inner = self._convert(inner)
+            if label:
+                inner = self._prefix(inner, label)
+            out += [f'<div class="{cls}" markdown="1">', "", *inner, "", "</div>"]
+        return out
 
 
 class FencedDivExtension(Extension):
@@ -137,6 +181,20 @@ def restore_math(html, stash):
 # ── Markdown rendering ─────────────────────────────────────────────────────────
 
 
+class LangHtmlFormatter(HtmlFormatter):
+    """HtmlFormatter that puts the fence language on <code> (class="language-x")
+    so main.js can label the block. Stock Pygments ignores `lang_str`."""
+
+    def __init__(self, lang_str="", **options):
+        super().__init__(**options)
+        self.lang_str = lang_str
+
+    def _wrap_code(self, inner):
+        yield 0, f'<code class="{self.lang_str}">' if self.lang_str else "<code>"
+        yield from inner
+        yield 0, "</code>"
+
+
 def make_md():
     return markdown.Markdown(
         extensions=[
@@ -144,8 +202,13 @@ def make_md():
             FencedDivExtension(),
             TableExtension(),
             TocExtension(permalink=False),
-            FootnoteExtension(),
-            CodeHiliteExtension(css_class="codehilite", guess_lang=False),
+            FootnoteExtension(BACKLINK_TEXT="↑"),
+            CodeHiliteExtension(
+                css_class="codehilite",
+                guess_lang=False,
+                pygments_lang_class=True,
+                pygments_formatter=LangHtmlFormatter,
+            ),
             MarkdownInHtmlExtension(),
             "nl2br",
         ]
@@ -261,21 +324,116 @@ def inline_figures(html: str, base_dir: Path) -> str:
         alt = alt_m.group(1) if alt_m else ""
         src = src_m.group(1) if src_m else ""
         caption = f"<figcaption>{alt}</figcaption>" if alt else ""
-
-        if src.lower().endswith(".svg") and not src.startswith(
-            ("http://", "https://", "//")
-        ):
-            svg_path = base_dir / src
-            if svg_path.exists():
-                svg = svg_path.read_text().strip()
-                if "data-themed" in svg:
-                    # drop any XML prolog so the markup splices cleanly into HTML
-                    svg = re.sub(r"^<\?xml[^>]*\?>\s*", "", svg)
-                    return f'<figure class="figure--svg">{svg}{caption}</figure>'
-
-        return f"<figure>{img}{caption}</figure>"
+        media = themed_svg(src, base_dir) or img
+        return f'<figure><div class="fig-media">{media}</div>{caption}</figure>'
 
     return _BLOCK_IMG_RE.sub(_repl, html)
+
+
+def themed_svg(src, base_dir: Path):
+    """Return the markup of a local theme-aware SVG, or None."""
+    if not src.lower().endswith(".svg") or src.startswith(
+        ("http://", "https://", "//")
+    ):
+        return None
+    svg_path = base_dir / src
+    if not svg_path.exists():
+        return None
+    svg = svg_path.read_text().strip()
+    if "data-themed" not in svg:
+        return None
+    # drop any XML prolog so the markup splices cleanly into HTML
+    return re.sub(r"^<\?xml[^>]*\?>\s*", "", svg)
+
+
+_HEADING_RE = re.compile(r"<h([1-6])([^>]*)>(.*?)</h\1>", re.DOTALL)
+
+
+def number_sections(html: str, toc: str):
+    """Number headings n / n.m / n.m.k, counting from the highest level the
+    document actually uses, and mirror the numbers into the TOC links.
+
+    A heading titled "References" is left unnumbered and tagged so the list
+    after it gets reference styling.
+    """
+    levels = [int(m.group(1)) for m in _HEADING_RE.finditer(html)]
+    if not levels:
+        return html, toc
+    top = min(levels)
+    counters = [0] * 6
+    nums = {}
+
+    def _sub(m):
+        level, attrs, inner = int(m.group(1)), m.group(2), m.group(3)
+        depth = level - top
+        cls = f"sec-{depth + 1}"
+        text = re.sub(r"<[^>]+>", "", inner).strip()
+        if text.lower() == "references":
+            return f'<h{level}{attrs} class="{cls} references">{inner}</h{level}>'
+        if depth > 2:
+            return f'<h{level}{attrs} class="{cls}">{inner}</h{level}>'
+        counters[depth] += 1
+        for d in range(depth + 1, 6):
+            counters[d] = 0
+        num = ".".join(str(c) for c in counters[: depth + 1])
+        id_m = re.search(r'id="([^"]*)"', attrs)
+        if id_m:
+            nums[id_m.group(1)] = num
+        return f'<h{level}{attrs} class="{cls}"><span class="secnum">{num}</span>{inner}</h{level}>'
+
+    html = _HEADING_RE.sub(_sub, html)
+    toc = re.sub(
+        r'<a href="#([^"]+)">',
+        lambda m: (
+            m.group(0)
+            + (
+                f'<span class="secnum">{nums[m.group(1)]}</span>'
+                if m.group(1) in nums
+                else ""
+            )
+        ),
+        toc,
+    )
+    return html, toc
+
+
+_CODE_PAIR_RE = re.compile(
+    r'(<div class="codehilite"><pre>(?:(?!</pre>).)*</pre>)</div>\s*'
+    r'<div class="codehilite"><pre>(?:<span></span>)?<code(?: class="language-text")?>'
+    r"((?:(?!</code>).)*)</code></pre></div>",
+    re.DOTALL,
+)
+
+
+def mark_knitr_output(html: str) -> str:
+    """Fold a knitr output block (every line starts with ##) into the code
+    block before it, so the two render as one box."""
+
+    def _merge(m):
+        text = unescape(re.sub(r"<[^>]+>", "", m.group(2)))
+        lines = [l for l in text.splitlines() if l.strip()]
+        if not lines or not all(l.startswith("##") for l in lines):
+            return m.group(0)
+        return (
+            f'{m.group(1)}<pre class="knitr-out"><code>{m.group(2)}</code></pre></div>'
+        )
+
+    return _CODE_PAIR_RE.sub(_merge, html)
+
+
+def mark_attributions(html: str) -> str:
+    """Tag a block quote's closing "— Author, Work" paragraph."""
+
+    def _bq(m):
+        body = re.sub(
+            r"<p>((?:—|&mdash;)(?:(?!</p>).)*</p>)\s*$",
+            r'<p class="attribution">\1',
+            m.group(1),
+            flags=re.DOTALL,
+        )
+        return f"<blockquote>{body}</blockquote>"
+
+    return re.sub(r"<blockquote>(.*?)</blockquote>", _bq, html, flags=re.DOTALL)
 
 
 def has_math(text):
@@ -313,24 +471,34 @@ def load_config():
     cfg.setdefault("description", "")
     cfg.setdefault("author", "")
     cfg.setdefault("base_url", "")
+    for key in ("role", "abstract", "now", "orcid", "github", "email"):
+        cfg.setdefault(key, "")
+    cfg.setdefault("kicker", "Notes &amp; essays · mostly machine learning")
+    cfg.setdefault("home_posts", 5)
     cfg.setdefault(
         "nav",
         [
-            {"text": "Home", "href": "index.html"},
-            {"text": "About", "href": "about.html"},
+            {"text": "writing", "href": "blog.html"},
+            {"text": "software", "href": "projects.html"},
+            {"text": "about", "href": "about.html"},
         ],
     )
+    if cfg.get("cv"):
+        cfg["nav"].append({"text": "cv.pdf", "href": cfg["cv"]})
     return cfg
 
 
 # ── HTML templates ─────────────────────────────────────────────────────────────
 
 
-def nav_items_html(cfg, root_rel):
+def nav_items_html(cfg, root_rel, page_id=""):
     items = ""
     for item in cfg["nav"]:
-        href = root_rel + item["href"]
-        items += f'<li><a href="{href}">{item["text"]}</a></li>'
+        href = item["href"]
+        current = ' aria-current="page"' if href == f"{page_id}.html" else ""
+        if not href.startswith(("http://", "https://", "mailto:")):
+            href = root_rel + href
+        items += f'<a href="{href}"{current}>{item["text"]}</a>'
     return items
 
 
@@ -344,7 +512,9 @@ def _load_base_template():
     return _BASE_TEMPLATE
 
 
-def render_page(title, body_html, cfg, root_rel="", math=False, page_id=""):
+def render_page(
+    title, body_html, cfg, root_rel="", math=False, page_id="", head_extra=""
+):
     math_snippet = ""
     if math:
         math_snippet = (
@@ -358,20 +528,27 @@ def render_page(title, body_html, cfg, root_rel="", math=False, page_id=""):
     brand = site_title
     year = datetime.date.today().year
     author = cfg.get("author", "")
-    footer_left = f"&copy; {year}"
-    if author:
-        footer_left += f" &middot; {author}"
+    footer_left = f"&copy; {year} {author}".strip()
+    contacts = []
+    if cfg["email"]:
+        contacts.append(("mail", f"mailto:{cfg['email']}", cfg["email"]))
+    if cfg["github"]:
+        contacts.append(("git", f"https://github.com/{cfg['github']}", cfg["github"]))
+    if cfg["orcid"]:
+        contacts.append(("orcid", f"https://orcid.org/{cfg['orcid']}", cfg["orcid"]))
     footer_links = "".join(
-        f'<a href="{root_rel}{item["href"]}">{item["text"].lower()}</a>'
-        for item in cfg.get("nav", [])
+        f'<span class="contact"><span class="contact-key">{k}</span>'
+        f'<a href="{href}">{text}</a></span>'
+        for k, href, text in contacts
     )
     return (
         _load_base_template()
         .replace("%%TITLE%%", full_title)
         .replace("%%ROOT_REL%%", root_rel)
         .replace("%%MATH%%", math_snippet)
+        .replace("%%HEAD_EXTRA%%", head_extra)
         .replace("%%NAV_BRAND%%", brand)
-        .replace("%%NAV_ITEMS%%", nav_items_html(cfg, root_rel))
+        .replace("%%NAV_ITEMS%%", nav_items_html(cfg, root_rel, page_id))
         .replace("%%BODY%%", body_html)
         .replace("%%FOOTER_LEFT%%", footer_left)
         .replace("%%FOOTER_LINKS%%", footer_links)
@@ -382,55 +559,77 @@ def render_page(title, body_html, cfg, root_rel="", math=False, page_id=""):
 # ── Utilities ─────────────────────────────────────────────────────────────────
 
 
+# "↗" drawn as SVG: neither site font has the glyph, and the fallback is an emoji.
+EXT_ARROW = (
+    '<svg class="ext-arrow" aria-hidden="true" width="9" height="9" viewBox="0 0 10 10" '
+    'fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8L8 2M3.5 2H8V6.5"/></svg>'
+)
+
+
+def body_text(text):
+    """Prose of a post source: no frontmatter, no fenced code chunks."""
+    _, body = parse_frontmatter(text)
+    return re.sub(r"^```.*?^```[ \t]*$", "", body, flags=re.DOTALL | re.MULTILINE)
+
+
 def read_time(text):
     """Estimate reading time in minutes (200 wpm)."""
     words = len(re.findall(r"\w+", text))
     minutes = max(1, round(words / 200))
-    return f"{minutes} min read"
+    return f"{minutes} min"
 
 
-def tags_html(tags):
-    if not tags:
-        return ""
-    if isinstance(tags, str):
-        tags = tags.split()
-    chips = "".join(f'<span class="tag">{t}</span>' for t in tags)
-    return f'<div class="tag-list">{chips}</div>'
+def fmt_date(d):
+    return d.isoformat() if d.year > 1970 else ""
 
 
-def projects_grid_html(projects, full=False):
-    """Render a grid of project cards. full=True for the standalone projects page."""
-    cards = ""
+def cap_first(s):
+    s = str(s).strip()
+    return s[:1].upper() + s[1:]
+
+
+def abstract_block(text, anchor=""):
+    """An "Abstract." paragraph block; text is markdown (math allowed)."""
+    # YAML block scalars keep line breaks, which nl2br would turn into <br>
+    text = re.sub(r"(?<!\n)\n(?!\n)", " ", str(text).strip())
+    inner, _ = render_markdown(text)
+    inner = re.sub(
+        r"^\s*<p>", '<p><span class="abstract-label">Abstract.</span> ', inner, count=1
+    )
+    id_attr = f' id="{anchor}"' if anchor else ""
+    return f'<section class="abstract"{id_attr} aria-label="Abstract">{inner}</section>'
+
+
+def post_row(p, num, href, newest=False):
+    """One numbered row: number · title · field · leader · date."""
+    title = p["meta"].get("title", p["slug"])
+    field = p["meta"].get("field", "")
+    date = fmt_date(p["date"])
+    cls = "post-row is-newest" if newest else "post-row"
+    field_html = f'<span class="row-field">{field}</span>' if field else ""
+    return (
+        f'<li class="{cls}" data-field="{escape(str(field))}"><a href="{href}">'
+        f'<span class="row-num">{num}</span>'
+        f'<span class="row-title">{title}</span>{field_html}'
+        f'<span class="row-leader" aria-hidden="true"></span>'
+        f'<time class="row-date" datetime="{date}">{date}</time>'
+        f"</a></li>"
+    )
+
+
+def software_grid(projects, cols=2):
+    items = ""
     for proj in projects:
         name = proj.get("name", "")
-        desc = proj.get("description", "")
-        href = proj.get("href", "#")
+        href = proj.get("href", "")
         lang = proj.get("lang", "")
-        links = proj.get("links", [])
-
-        lang_tag = f'<span class="card-tag">{lang}</span>' if lang else ""
-
-        gh_label = ""
-        for lnk in links:
-            if "github" in lnk.get("href", "").lower():
-                gh_label = '<span class="card-gh-link">GitHub ↗</span>'
-                break
-
-        footer = (
-            f'<div class="card-footer">{lang_tag}{gh_label}</div>'
-            if (lang_tag or gh_label)
-            else ""
+        name_html = f'<a href="{href}">{name}</a>' if href else name
+        lang_html = f' <span class="sw-lang">{lang}</span>' if lang else ""
+        items += (
+            f'<div class="sw-item"><p class="sw-name">{name_html}{lang_html}</p>'
+            f'<p class="sw-desc">{proj.get("description", "")}</p></div>'
         )
-        card_class = "project-card project-card--full" if full else "project-card"
-        cards += (
-            f'<a class="{card_class}" href="{href}" target="_blank" rel="noopener">'
-            f"<h3>{name}</h3>"
-            f'<p class="card-desc">{desc}</p>'
-            f"{footer}"
-            f"</a>"
-        )
-    grid_class = "projects-page-grid" if full else "projects-grid"
-    return f'<div class="{grid_class}">{cards}</div>'
+    return f'<div class="software-grid" style="--cols: {cols}">{items}</div>'
 
 
 # ── Post discovery ─────────────────────────────────────────────────────────────
@@ -495,6 +694,7 @@ def find_posts():
                 "dir": source_file.parent,
                 "meta": meta,
                 "date": date,
+                "read_time": read_time(body_text(text)),
             }
         )
 
@@ -514,93 +714,138 @@ def out_path_for_post(post):
 
 def build_post(post, cfg, older=None, newer=None):
     text = knit_rmd(post["path"])
-    meta, body = parse_frontmatter(text)
+    _, body = parse_frontmatter(text)
+    meta = post["meta"]
 
     content_html, toc_html = render_markdown(body)
     content_html = inline_figures(content_html, post["dir"])
     content_html = number_asides(content_html)
     content_html = wrap_details(content_html)
-    math = has_math(body)
+    content_html = mark_knitr_output(content_html)
+    content_html = mark_attributions(content_html)
+    content_html, toc_html = number_sections(content_html, toc_html)
 
     title = meta.get("title", post["slug"])
     subtitle = meta.get("description", meta.get("subtitle", ""))
+    abstract = meta.get("abstract", "")
+    math = has_math(body) or has_math(str(abstract))
     author = meta.get("author", cfg.get("author", ""))
     if isinstance(author, list):
         author = ", ".join(a["name"] if isinstance(a, dict) else a for a in author)
-    date_str = post["date"].strftime("%b %-d, %Y") if post["date"].year > 1970 else ""
-    rtime = read_time(body)
+    field = meta.get("field", "")
+    kind = str(meta.get("kind", "note")).strip()
+    is_essay = kind.lower() == "essay"
 
-    byline_parts = [x for x in [date_str, rtime] if x]
-    sep = '<span class="sep">&middot;</span>'
-    byline_html = sep.join(f"<span>{p}</span>" for p in byline_parts)
+    # ── header: label · title · subtitle · byline · lead figure
+    label = " · ".join(cap_first(x) for x in [field, kind] if x)
+    cells = []
     if author:
-        byline_html = f"<span>{author}</span>{sep}" + byline_html
+        cells.append(("Author", author, ""))
+    affiliation = meta.get("affiliation", cfg.get("affiliation", ""))
+    if affiliation:
+        cells.append(("Affiliation", affiliation, ""))
+    published = " · ".join(x for x in [fmt_date(post["date"]), post["read_time"]] if x)
+    cells.append(("Published", published, "mono"))
+    if is_essay:
+        if field:
+            cells.append(("Field", cap_first(field), ""))
+    else:
+        code = meta.get("code", "")
+        if code:
+            code_text = re.sub(r"^https?://(www\.)?", "", code).rstrip("/")
+        else:
+            code, code_text = post["path"].name, post["path"].name
+        cells.append(
+            (
+                "Code",
+                f'<a class="code-link" href="{code}">{code_text}{EXT_ARROW}</a>',
+                "mono",
+            )
+        )
+    byline = "".join(
+        f'<div><dt>{k}</dt><dd class="{c}">{v}</dd></div>'
+        if c
+        else f"<div><dt>{k}</dt><dd>{v}</dd></div>"
+        for k, v, c in cells
+    )
 
     header = '<header class="post-header">'
-    header += '<div class="post-header-body">'
-    header += f"<h1>{title}</h1>"
+    if label:
+        header += f'<p class="post-label">{label}</p>'
+    header += f'<h1 class="post-title">{title}</h1>'
     if subtitle:
-        header += f'<p class="subtitle">{subtitle}</p>'
-    if byline_html:
-        header += f'<p class="byline">{byline_html}</p>'
-    header += tags_html(meta.get("tags", []))
-    header += "</div></header>"
-
-    toc_sidebar = ""
-    if toc_html and toc_html.strip():
-        toc_sidebar = (
-            f'<aside class="post-toc">'
-            f'<div class="toc-inner">'
-            f'<p class="toc-label">Contents</p>'
-            f"{toc_html}"
-            f"</div>"
-            f"</aside>"
+        header += f'<p class="post-subtitle">{subtitle}</p>'
+    header += f'<dl class="byline" style="--cols: {len(cells)}">{byline}</dl>'
+    lead = meta.get("lead_figure", "")
+    if lead:
+        caption = meta.get("lead_caption", "")
+        media = (
+            themed_svg(lead, post["dir"])
+            or f'<img src="{lead}" alt="{escape(caption)}">'
         )
+        header += (
+            f'<figure class="lead-figure"><div class="fig-media">{media}</div>'
+            f"<figcaption><b>Figure 1.</b> {caption}</figcaption></figure>"
+        )
+    header += "</header>"
+
+    # ── contents
+    if "<li" in toc_html:
+        if abstract:
+            toc_html = toc_html.replace(
+                "<ul>",
+                '<ul><li><a href="#abstract"><span class="secnum">0</span>Abstract</a></li>',
+                1,
+            )
+        toc = (
+            f'<aside class="post-toc" id="post-toc" aria-label="Contents">'
+            f'<p class="toc-label">Contents</p>{toc_html}</aside>'
+        )
+        toc_toggle = (
+            '<button class="toc-toggle" id="toc-toggle" type="button" '
+            'aria-controls="post-toc" aria-expanded="false">§ contents</button>'
+        )
+    else:
+        toc = '<div class="toc-spacer" aria-hidden="true"></div>'
+        toc_toggle = ""
+
+    # ── prev / next
     post_nav = ""
     if older or newer:
-        older_html = ""
-        newer_html = ""
+        links = ""
         if older:
-            older_title = older["meta"].get("title", older["slug"])
-            older_href = f"../{older['slug']}/index.html"
-            older_html = (
-                f'<a class="post-nav-item post-nav-older" href="{older_href}">'
+            links += (
+                f'<a class="post-nav-older" href="../{older["slug"]}/index.html">'
                 f'<span class="post-nav-label">← Previous</span>'
-                f'<span class="post-nav-title">{older_title}</span>'
-                f"</a>"
+                f"{older['meta'].get('title', older['slug'])}</a>"
             )
         if newer:
-            newer_title = newer["meta"].get("title", newer["slug"])
-            newer_href = f"../{newer['slug']}/index.html"
-            newer_html = (
-                f'<a class="post-nav-item post-nav-newer" href="{newer_href}">'
+            links += (
+                f'<a class="post-nav-newer" href="../{newer["slug"]}/index.html">'
                 f'<span class="post-nav-label">Next →</span>'
-                f'<span class="post-nav-title">{newer_title}</span>'
-                f"</a>"
+                f"{newer['meta'].get('title', newer['slug'])}</a>"
             )
-        post_nav = f'<nav class="post-nav">{older_html}{newer_html}</nav>'
+        post_nav = f'<nav class="post-nav" aria-label="More posts">{links}</nav>'
 
-    toc_toggle = ""
-    if toc_sidebar:
-        toc_toggle = '<button class="toc-toggle" id="toc-toggle" aria-label="Table of contents" aria-expanded="false">§</button>'
-
+    abstract_html = abstract_block(abstract, anchor="abstract") if abstract else ""
     body_html = (
+        f'<article class="post{" has-lead" if lead else ""}">'
+        f"{header}"
         f'<div class="post-layout">'
-        f"{toc_sidebar}"
-        f'<article class="post-wrap">{header}<div class="post-body">{content_html}</div>{post_nav}</article>'
-        f'<div class="post-asides"></div>'
-        f"</div>"
+        f"{toc}"
+        f'<div class="post-article">{abstract_html}'
+        f'<div class="post-body">{content_html}</div>{post_nav}</div>'
+        f'<div class="post-margin" aria-hidden="true"></div>'
+        f"</div></article>"
         f"{toc_toggle}"
     )
 
     out_dir, root_rel = out_path_for_post(post)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    _skip_names = {post["path"].name}
-
+    # Copy everything in the post directory, including the .Rmd source
+    # (the byline's Code link points at it).
     for asset in post["dir"].iterdir():
-        if asset.name in _skip_names:
-            continue
         dst = out_dir / asset.name
         if asset.is_dir():
             if dst.exists():
@@ -609,85 +854,67 @@ def build_post(post, cfg, older=None, newer=None):
         else:
             shutil.copy2(asset, dst)
 
+    # A post's own stylesheet (e.g. for its diagrams) sits next to index.Rmd.
+    head_extra = ""
+    if (post["dir"] / "style.css").exists():
+        head_extra = '<link rel="stylesheet" href="style.css">'
+
     html = render_page(
-        title, body_html, cfg, root_rel=root_rel, math=math, page_id="post"
+        title,
+        body_html,
+        cfg,
+        root_rel=root_rel,
+        math=math,
+        page_id="post",
+        head_extra=head_extra,
     )
     (out_dir / "index.html").write_text(html)
     print(f"  post  → posts/{post['slug']}/index.html")
 
 
 def build_index(posts, cfg):
-    hero = cfg.get("hero", {})
-    hero_html = ""
-    if hero:
-        h_title = hero.get("title", cfg["title"])
-        h_tagline = hero.get("tagline", hero.get("subtitle", ""))
-        kicker = hero.get("kicker", "whoami")
-        email = cfg.get("email", "")
-        # accent the comparison operator in a title like "p > 0.05"
-        title_html = h_title.replace(">", '<span class="hero-op">&gt;</span>')
-        hero_html = (
-            '<section class="content-width hero">'
-            f'<div class="hero-kicker">{kicker}</div>'
-            f'<h1><span class="hero-type">{title_html}</span></h1>'
+    author = cfg.get("author") or cfg["title"]
+    rev = datetime.date.today().strftime("%Y-%m")
+
+    main = f'<p class="kicker">{cfg["kicker"]} · rev. {rev}</p>'
+    main += f'<h1 class="home-name">{author}</h1>'
+    if cfg["role"]:
+        main += f'<p class="home-role">{cfg["role"]}</p>'
+    if cfg["abstract"]:
+        main += abstract_block(cfg["abstract"])
+    if cfg["now"]:
+        main += (
+            '<section class="now" aria-label="Now"><p><b>Definition 1</b> (Now). '
+            f"<i>{cfg['now']}</i></p></section>"
         )
-        if h_tagline:
-            hero_html += f'<p class="hero-tagline">{h_tagline}</p>'
-        hero_html += (
-            '<div class="hero-actions">'
-            '<a class="btn btn--primary" href="projects.html">projects <span class="btn-arrow">→</span></a>'
-            '<a class="btn btn--ghost" href="blog.html">read the blog →</a>'
-        )
-        if email:
-            hero_html += (
-                f'<a class="btn-inline" href="mailto:{email}">or email me ↗</a>'
+
+    sec = 0
+    if posts:
+        sec += 1
+        rows = "".join(
+            post_row(
+                p, f"{sec}.{i + 1}", f"posts/{p['slug']}/index.html", newest=i == 0
             )
-        hero_html += "</div></section>"
-
-    items = ""
-    total = len(posts)
-    for i, p in enumerate(posts[:3]):
-        num = total - i
-        title = p["meta"].get("title", p["slug"])
-        desc = p["meta"].get("description", p["meta"].get("subtitle", ""))
-        date_str = p["date"].strftime("%b %-d, %Y") if p["date"].year > 1970 else ""
-        rtime = read_time(p["path"].read_text())
-        post_tags = p["meta"].get("tags", [])
-        href = f"posts/{p['slug']}/index.html"
-        sep = '<span class="sep">&middot;</span>'
-        meta_parts = [x for x in [date_str, rtime] if x]
-        meta_html = sep.join(f"<span>{x}</span>" for x in meta_parts)
-        items += f'''
-<a class="post-item" href="{href}">
-  <span class="post-num">{num:02d}</span>
-  <div class="post-item-body">
-    <div class="post-meta">{meta_html}</div>
-    <h3>{title}</h3>
-    {f'<p class="post-desc">{desc}</p>' if desc else ""}
-    {tags_html(post_tags)}
-  </div>
-</a>'''
-
-    section_label = cfg.get("posts_label", "Latest Posts")
-    section_hdr = f'<div class="section-row"><span class="section-label">{section_label}</span><a class="section-link" href="blog.html">all →</a></div>'
-    posts_col = f'<div class="posts-section">{section_hdr}<div class="posts-list">{items}</div></div>'
-
+            for i, p in enumerate(posts[: cfg["home_posts"]])
+        )
+        main += (
+            f'<section id="writing" class="home-section">'
+            f'<h2 class="section-head"><span class="secnum">{sec}</span>Writing</h2>'
+            f'<ol class="post-rows">{rows}</ol>'
+            f'<p class="more-link"><a href="blog.html">all writing, by year or field →</a></p>'
+            f"</section>"
+        )
     projects = cfg.get("projects", [])
-    projects_col = ""
     if projects:
-        grid_html = projects_grid_html(projects[:4], full=False)
-        projects_col = (
-            f'<div class="projects-col">'
-            f'<div class="section-row">'
-            f'<span class="section-label">Projects</span>'
-            f'<a class="section-link" href="projects.html">all →</a>'
-            f"</div>"
-            f"{grid_html}"
-            f"</div>"
+        sec += 1
+        main += (
+            f'<section id="software" class="home-section">'
+            f'<h2 class="section-head"><span class="secnum">{sec}</span>Software</h2>'
+            f"{software_grid(projects[:4], cols=2)}"
+            f"</section>"
         )
 
-    index_grid = f'<div class="content-width"><div class="index-grid">{posts_col}{projects_col}</div></div>'
-    body = hero_html + index_grid
+    body = f'<div class="home">{main}</div>'
     html = render_page(cfg["title"], body, cfg, root_rel="", page_id="index")
     (OUT_DIR / "index.html").write_text(html)
     print("  index → index.html")
@@ -701,70 +928,54 @@ def build_page(rmd_file, cfg, posts=None):
     content_html, _ = render_markdown(body)
     math = has_math(body)
     title = meta.get("title", rmd_file.stem.replace("-", " ").title())
+    intro = (
+        f'<div class="page-intro prose">{content_html}</div>' if body.strip() else ""
+    )
+    heading = f'<h1 class="page-title">{title}</h1>'
 
     if meta.get("layout") == "projects":
-        intro = f'<div class="page-intro">{content_html}</div>' if body.strip() else ""
-        grid = projects_grid_html(cfg.get("projects", []), full=True)
-        kicker = '<div class="page-kicker">// things I build</div>'
-        body_html = f'<div class="page-wrap page-wrap--wide">{kicker}<h1 class="page-title">{title}</h1>{intro}{grid}</div>'
+        body_html = heading + intro + software_grid(cfg.get("projects", []), cols=3)
     elif meta.get("layout") == "blog":
-        items = ""
-        _blog_posts = posts or []
-        _blog_total = len(_blog_posts)
-        featured_html = ""
-        for i, p in enumerate(_blog_posts):
-            num = _blog_total - i
-            ptitle = p["meta"].get("title", p["slug"])
-            desc = p["meta"].get("description", p["meta"].get("subtitle", ""))
-            date_str = p["date"].strftime("%b %-d, %Y") if p["date"].year > 1970 else ""
-            rtime = read_time(p["path"].read_text())
-            post_tags = p["meta"].get("tags", [])
-            href = f"posts/{p['slug']}/index.html"
-            sep = '<span class="sep">&middot;</span>'
-            meta_parts = [x for x in [date_str, rtime] if x]
-            meta_html = sep.join(f"<span>{x}</span>" for x in meta_parts)
-            if i == 0:
-                featured_html = f'''
-<a class="post-featured" href="{href}">
-  <div>
-    <div class="post-featured-kicker"><span class="section-label">latest</span><span class="post-featured-meta">{meta_html}</span></div>
-    <h2>{ptitle}</h2>
-    {f'<p class="post-featured-desc">{desc}</p>' if desc else ""}
-    <span class="post-featured-cta">read the post &rarr;</span>
-  </div>
-</a>'''
-                continue
-            items += f'''
-<a class="post-item" href="{href}">
-  <span class="post-num">{num:02d}</span>
-  <div class="post-item-body">
-    <div class="post-meta">{meta_html}</div>
-    <h3>{ptitle}</h3>
-    {f'<p class="post-desc">{desc}</p>' if desc else ""}
-    {tags_html(post_tags)}
-  </div>
-</a>'''
-        intro = f'<div class="page-intro">{content_html}</div>' if body.strip() else ""
-        kicker = f'<div class="page-kicker">// {_blog_total} post{"" if _blog_total == 1 else "s"} · newest first</div>'
-        header_row = (
-            f'<div class="page-header-row">'
-            f'<div>{kicker}<h1 class="page-title">{title}</h1></div>'
-            f"</div>"
+        posts = posts or []
+        fields = sorted(
+            {str(p["meta"]["field"]) for p in posts if p["meta"].get("field")}
         )
-        body_html = (
-            f'<div class="page-wrap">'
-            f"{header_row}"
-            f"{intro}"
-            f"{featured_html}"
-            f'<div class="posts-list">{items}</div>'
-            f"</div>"
-        )
+        filter_html = ""
+        if fields:
+            buttons = (
+                '<button type="button" data-field="" aria-pressed="true">all</button>'
+            )
+            buttons += "".join(
+                f'<button type="button" data-field="{escape(f)}" aria-pressed="false">{f}</button>'
+                for f in fields
+            )
+            filter_html = (
+                f'<div class="field-filter" role="group" aria-label="Filter by field">'
+                f"{buttons}</div>"
+            )
+        groups, n = "", 0
+        for year, year_posts in itertools.groupby(posts, key=lambda p: p["date"].year):
+            rows = ""
+            for p in year_posts:
+                n += 1
+                rows += post_row(p, n, f"posts/{p['slug']}/index.html", newest=n == 1)
+            label = year if year > 1970 else "undated"
+            groups += (
+                f'<section class="year-group" aria-labelledby="y{label}">'
+                f'<h2 class="year-head" id="y{label}">{label}</h2>'
+                f'<ol class="post-rows">{rows}</ol></section>'
+            )
+        body_html = heading + intro + filter_html + groups
     else:
-        kicker = f'<div class="page-kicker">// {title.lower()}</div>'
-        body_html = f'<div class="page-wrap">{kicker}<h1 class="page-title">{title}</h1>{content_html}</div>'
+        body_html = heading + f'<div class="prose">{content_html}</div>'
 
     html = render_page(
-        title, body_html, cfg, root_rel="", math=math, page_id=rmd_file.stem
+        title,
+        f'<div class="page">{body_html}</div>',
+        cfg,
+        root_rel="",
+        math=math,
+        page_id=rmd_file.stem,
     )
 
     out_name = rmd_file.stem + ".html"
@@ -874,7 +1085,13 @@ description: |
   One-line summary of the post.
 author: ""
 date: {today}
-tags: []
+field: ""
+kind: note   # or: essay
+# abstract: |
+#   What the post shows, in two sentences.
+# code: https://github.com/…
+# lead_figure: assets/lead.svg
+# lead_caption: One-sentence takeaway of the whole post.
 ---
 
 Write your post here.
@@ -891,11 +1108,11 @@ $$
 # R code chunks work here; JS widgets become PNG via webshot2
 ```
 
-:::theorem
+:::thm Theorem
 State a theorem here. *Markdown* works inside.
 :::
 
-:::proof
+:::pf
 Proof follows.
 :::
 """)

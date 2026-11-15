@@ -6,88 +6,82 @@
   <title>dpbusd, explained — selenography</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="style.css">
   <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]]},options:{skipHtmlTags:["script","noscript","style","textarea","pre"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
-  <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);})();</script>
+  <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
   <script>window.__ROOT_REL__ = "../../";</script>
 </head>
 <body data-page="post">
-  <canvas id="dotfield" class="dot-bg" aria-hidden="true"></canvas>
-  <div id="reading-progress" class="reading-progress"></div>
-  <header class="site-header">
-    <nav class="site-nav">
-      <div class="nav-brand"><a href="../../index.html">selenography</a></div>
-      <ul class="nav-links"><li><a href="../../projects.html">Projects</a></li><li><a href="../../blog.html">Blog</a></li><li><a href="../../about.html">About</a></li></ul>
-      <div class="nav-end">
-        <button class="search-btn" id="search-btn" aria-label="Search">Search <kbd>&#8984;K</kbd></button>
-        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode">◑</button>
-        <button class="nav-menu-btn" id="nav-menu-btn" aria-label="Open menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
-    </nav>
-  </header>
-  <main>
-    <div class="post-layout"><aside class="post-toc"><div class="toc-inner"><p class="toc-label">Contents</p><div class="toc">
+  <div class="frame">
+    <header class="site-header">
+      <a class="site-name" href="../../index.html">selenography</a>
+      <nav class="site-nav" aria-label="Site"><a href="../../blog.html">writing</a><a href="../../projects.html">software</a><a href="../../about.html">about</a></nav>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>
+      </button>
+    </header>
+    <main>
+      <article class="post"><header class="post-header"><p class="post-label">Machine learning · Note</p><h1 class="post-title">dpbusd, explained</h1><p class="post-subtitle">Demystifying multi-layer inference.
+</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="mono">2025-07-14 · 7 min</dd></div><div><dt>Code</dt><dd class="mono"><a class="code-link" href="index.Rmd">index.Rmd<svg class="ext-arrow" aria-hidden="true" width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8L8 2M3.5 2H8V6.5"/></svg></a></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
 <ul>
-<li><a href="#understanding-the-concept">Understanding the Concept</a><ul>
-<li><a href="#the-trouble-with-layer-1">The Trouble with Layer 1</a></li>
-<li><a href="#rewriting-the-matrix-multiplication">Rewriting the Matrix Multiplication</a></li>
-<li><a href="#fewer-bits-faster-code">Fewer Bits, Faster Code</a></li>
-<li><a href="#dpbusd-the-perfect-instruction">dpbusd: The Perfect Instruction</a></li>
+<li><a href="#understanding-the-concept"><span class="secnum">1</span>Understanding the Concept</a><ul>
+<li><a href="#the-trouble-with-layer-1"><span class="secnum">1.1</span>The Trouble with Layer 1</a></li>
+<li><a href="#rewriting-the-matrix-multiplication"><span class="secnum">1.2</span>Rewriting the Matrix Multiplication</a></li>
+<li><a href="#fewer-bits-faster-code"><span class="secnum">1.3</span>Fewer Bits, Faster Code</a></li>
+<li><a href="#dpbusd-the-perfect-instruction"><span class="secnum">1.4</span>dpbusd: The Perfect Instruction</a></li>
 </ul>
 </li>
-<li><a href="#implementation-details">Implementation Details</a><ul>
-<li><a href="#partitioning-the-l1-matrix">Partitioning the L1 Matrix</a></li>
-<li><a href="#avx2-considerations">AVX2 Considerations</a></li>
+<li><a href="#implementation-details"><span class="secnum">2</span>Implementation Details</a><ul>
+<li><a href="#partitioning-the-l1-matrix"><span class="secnum">2.1</span>Partitioning the L1 Matrix</a></li>
+<li><a href="#avx2-considerations"><span class="secnum">2.2</span>AVX2 Considerations</a></li>
 </ul>
 </li>
 </ul>
 </div>
-</div></aside><article class="post-wrap"><header class="post-header"><div class="post-header-body"><h1>dpbusd, explained</h1><p class="subtitle">Demystifying multi-layer inference.
-</p><p class="byline"><span>selena</span><span class="sep">&middot;</span><span>Jul 14, 2025</span><span class="sep">&middot;</span><span>7 min read</span></p></div></header><div class="post-body"><p>Building fast neural network inference code ultimately boils down to writing fast matrix multiplications, and NNUEs are no different. However, our NNUEs <em>must</em> run efficiently on CPU, which forces us to manually parallelize our inference code in order to remain even somewhat competitive. In this article, I'll walk you through the current state-of-the-art in parallelized NNUE inference, and show how careful SIMD can massively boost your network performance. I'll assume that you know what efficient updates are, the architectures NNUEs typically have, and how neural network inference is really just matrix-vector multiplication under the hood. Bonus points if you've already got a strong single-layer network.</p>
-<h1 id="understanding-the-concept">Understanding the Concept</h1>
-<h2 id="the-trouble-with-layer-1">The Trouble with Layer 1</h2>
+</aside><div class="post-article"><div class="post-body"><p>Building fast neural network inference code ultimately boils down to writing fast matrix multiplications, and NNUEs are no different. However, our NNUEs <em>must</em> run efficiently on CPU, which forces us to manually parallelize our inference code in order to remain even somewhat competitive. In this article, I'll walk you through the current state-of-the-art in parallelized NNUE inference, and show how careful SIMD can massively boost your network performance. I'll assume that you know what efficient updates are, the architectures NNUEs typically have, and how neural network inference is really just matrix-vector multiplication under the hood. Bonus points if you've already got a strong single-layer network.</p>
+<h1 id="understanding-the-concept" class="sec-1"><span class="secnum">1</span>Understanding the Concept</h1>
+<h2 id="the-trouble-with-layer-1" class="sec-2"><span class="secnum">1.1</span>The Trouble with Layer 1</h2>
 <p>Let's say you've got a single-layer network with the architecture (768 -&gt; 1024)x2 -&gt; 1. This network has two weight matrices --- one with shape 1024x768 for layer 0 (also known as the feature transformer), and the other with shape 1x2048 for layer 1. Computing a forward pass through this network is trivial: you can compute layer 0 using efficient updates, and layer 1 with a simple dot product.</p>
 <p>Now let's say you've got a <em>multi-layer</em> network, with the architecture of (768 -&gt; 1024)x2 -&gt; 16 -&gt; 32 -&gt; 1. This has four weight matrices, with shapes 1024x768, 16x1024, 32x16 and 1x32 respectively (assuming pairwise multiplication). As before, we can avoid an expensive layer 0 matrix multiplication by using efficient updates, while the layer 2 and 3 multiplications are small enough to not significantly impact performance. This leaves us with layer 1.</p>
 <p>Unlike the other layers, layer 1 is neither small nor efficiently updateable, so every forward pass requires $2\times 16\times 1024=32768$ operations! Even though the output dimension is tiny, we still end up spending most of our time here. By contrast, the average layer 0 update requires only $2\times 1024=2048$ operations, despite being much larger. We somehow need to find a way to make layer 1 much cheaper.</p>
-<h2 id="rewriting-the-matrix-multiplication">Rewriting the Matrix Multiplication</h2>
+<h2 id="rewriting-the-matrix-multiplication" class="sec-2"><span class="secnum">1.2</span>Rewriting the Matrix Multiplication</h2>
 <p>Let's say you have a 4x4 weight matrix $W$ that you want to multiply with a 4-dimensional vector $x$. Graphically, this looks like the diagram below, where each output entry is given by the dot product of the input vector with a row of the weight matrix. However, computers can't directly store 2D matrices (unless you're on Intel Sapphire Rapids, for some reason), so we need to somehow encode this matrix multiplication in one dimension.</p>
-<figure class="figure--svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="380.926384pt" height="130.844384pt" viewBox="-70.007879 -98.007879 380.926384 130.844384" role="img" data-themed="true">
+<figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="380.926384pt" height="130.844384pt" viewBox="-70.007879 -98.007879 380.926384 130.844384" role="img" data-themed="true">
 <g>
-<path d="M-69.609374 -69.609374H-44.0977V-44.0977H-69.609374Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-44.0977 -69.609374H-18.586V-44.0977H-44.0977Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-18.5859 -69.609374H6.9258V-44.0977H-18.5859Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M6.9258 -69.609374H32.4375V-44.0977H6.9258Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-69.609374 -44.0977H-44.0977V-18.586H-69.609374Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-44.0977 -44.0977H-18.586V-18.586H-44.0977Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-18.5859 -44.0977H6.9258V-18.586H-18.5859Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M6.9258 -44.0977H32.4375V-18.586H6.9258Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-69.609374 -18.5859H-44.0977V6.9258H-69.609374Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-44.0977 -18.5859H-18.586V6.9258H-44.0977Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-18.5859 -18.5859H6.9258V6.9258H-18.5859Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M6.9258 -18.5859H32.4375V6.9258H6.9258Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-69.609374 6.9258H-44.0977V32.4375H-69.609374Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-44.0977 6.9258H-18.586V32.4375H-44.0977Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-18.5859 6.9258H6.9258V32.4375H-18.5859Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M6.9258 6.9258H32.4375V32.4375H6.9258Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M57.949 -69.609374H83.461V-44.0977H57.949Z" fill="#222540"></path>
-<path d="M57.949 -69.609374H83.461V-44.0977H57.949Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M57.949 -44.0977H83.461V-18.586H57.949Z" fill="#222540"></path>
-<path d="M57.949 -44.0977H83.461V-18.586H57.949Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M57.949 -18.5859H83.461V6.9258H57.949Z" fill="#222540"></path>
-<path d="M57.949 -18.5859H83.461V6.9258H57.949Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M57.949 6.9258H83.461V32.4375H57.949Z" fill="#222540"></path>
-<path d="M57.949 6.9258H83.461V32.4375H57.949Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M134.488 -69.609374H310.52V-44.0977H134.488Z" fill="#2b2f5e"></path>
-<path d="M134.488 -69.609374H310.52V-44.0977H134.488Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M134.488 -44.0977H310.52V-18.586H134.488Z" fill="#2b2f5e"></path>
-<path d="M134.488 -44.0977H310.52V-18.586H134.488Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M134.488 -18.5859H310.52V6.9258H134.488Z" fill="#2b2f5e"></path>
-<path d="M134.488 -18.5859H310.52V6.9258H134.488Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M134.488 6.9258H310.52V32.4375H134.488Z" fill="#2b2f5e"></path>
-<path d="M134.488 6.9258H310.52V32.4375H134.488Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-69.609374 -69.609374H-44.0977V-44.0977H-69.609374Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-44.0977 -69.609374H-18.586V-44.0977H-44.0977Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-18.5859 -69.609374H6.9258V-44.0977H-18.5859Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M6.9258 -69.609374H32.4375V-44.0977H6.9258Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-69.609374 -44.0977H-44.0977V-18.586H-69.609374Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-44.0977 -44.0977H-18.586V-18.586H-44.0977Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-18.5859 -44.0977H6.9258V-18.586H-18.5859Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M6.9258 -44.0977H32.4375V-18.586H6.9258Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-69.609374 -18.5859H-44.0977V6.9258H-69.609374Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-44.0977 -18.5859H-18.586V6.9258H-44.0977Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-18.5859 -18.5859H6.9258V6.9258H-18.5859Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M6.9258 -18.5859H32.4375V6.9258H6.9258Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-69.609374 6.9258H-44.0977V32.4375H-69.609374Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-44.0977 6.9258H-18.586V32.4375H-44.0977Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-18.5859 6.9258H6.9258V32.4375H-18.5859Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M6.9258 6.9258H32.4375V32.4375H6.9258Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M57.949 -69.609374H83.461V-44.0977H57.949Z" class="cell"></path>
+<path d="M57.949 -69.609374H83.461V-44.0977H57.949Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M57.949 -44.0977H83.461V-18.586H57.949Z" class="cell"></path>
+<path d="M57.949 -44.0977H83.461V-18.586H57.949Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M57.949 -18.5859H83.461V6.9258H57.949Z" class="cell"></path>
+<path d="M57.949 -18.5859H83.461V6.9258H57.949Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M57.949 6.9258H83.461V32.4375H57.949Z" class="cell"></path>
+<path d="M57.949 6.9258H83.461V32.4375H57.949Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M134.488 -69.609374H310.52V-44.0977H134.488Z" class="cellp"></path>
+<path d="M134.488 -69.609374H310.52V-44.0977H134.488Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M134.488 -44.0977H310.52V-18.586H134.488Z" class="cellp"></path>
+<path d="M134.488 -44.0977H310.52V-18.586H134.488Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M134.488 -18.5859H310.52V6.9258H134.488Z" class="cellp"></path>
+<path d="M134.488 -18.5859H310.52V6.9258H134.488Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M134.488 6.9258H310.52V32.4375H134.488Z" class="cellp"></path>
+<path d="M134.488 6.9258H310.52V32.4375H134.488Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
 
 
 
@@ -143,55 +137,55 @@
 <foreignObject x="134.488" y="-44.0977" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{10}x_0+w_{11}x_1+w_{12}x_2+w_{13}x_3$</div></foreignObject>
 <foreignObject x="134.488" y="-18.5859" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{20}x_0+w_{21}x_1+w_{22}x_2+w_{23}x_3$</div></foreignObject>
 <foreignObject x="134.488" y="6.9258" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{30}x_0+w_{31}x_1+w_{32}x_2+w_{33}x_3$</div></foreignObject>
-</g></svg><figcaption>4x4 matrix-vector product</figcaption></figure>
+</g></svg></div><figcaption>4x4 matrix-vector product</figcaption></figure>
 <p>As it turns out, we can represent the matrix in one dimension using <em>flattening</em>, which just involves writing each row of the matrix side-by-side to produce one 16-element vector. Since the input vector is now much shorter than the weight vector, let's repeat it until the two vectors match in length --- you'll see why in a moment.</p>
 <p>Now that we've lined up the repeated input vector with the weight vector, the matrix-vector product is just the "group-wise dot product" of these two vectors! What do I mean by that? Well, we first multiply "vertically adjacent" elements in the input and weight vector, and then sum over consecutive groups of four to get the final result. The diagram below illustrates this process.</p>
-<figure class="figure--svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="373.27361pt" height="128.35601pt" viewBox="-70.007905 -70.007905 373.27361 128.35601" role="img" data-themed="true">
+<figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="373.27361pt" height="128.35601pt" viewBox="-70.007905 -70.007905 373.27361 128.35601" role="img" data-themed="true">
 <g>
-<path d="M-36.445311 -69.6094H-10.9336V-44.0968H-36.445311Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-10.9336 -69.6094H14.5781V-44.0968H-10.9336Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M14.582 -69.6094H40.0937V-44.0968H14.582Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M40.0938 -69.6094H65.6055V-44.0968H40.0938Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M167.6522 -69.6094H193.1639V-44.0968H167.6522Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M193.1642 -69.6094H218.6759V-44.0968H193.1642Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M218.6762 -69.6094H244.1879V-44.0968H218.6762Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M244.1872 -69.6094H269.6989V-44.0968H244.1872Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-36.445311 -18.5859H-10.9336V6.9267H-36.445311Z" fill="#222540"></path>
-<path d="M-36.445311 -18.5859H-10.9336V6.9267H-36.445311Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-10.9336 -18.5859H14.5781V6.9267H-10.9336Z" fill="#222540"></path>
-<path d="M-10.9336 -18.5859H14.5781V6.9267H-10.9336Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M14.582 -18.5859H40.0937V6.9267H14.582Z" fill="#222540"></path>
-<path d="M14.582 -18.5859H40.0937V6.9267H14.582Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M40.0938 -18.5859H65.6055V6.9267H40.0938Z" fill="#222540"></path>
-<path d="M40.0938 -18.5859H65.6055V6.9267H40.0938Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M167.6522 -18.5859H193.1639V6.9267H167.6522Z" fill="#222540"></path>
-<path d="M167.6522 -18.5859H193.1639V6.9267H167.6522Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M193.1642 -18.5859H218.6759V6.9267H193.1642Z" fill="#222540"></path>
-<path d="M193.1642 -18.5859H218.6759V6.9267H193.1642Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M218.6762 -18.5859H244.1879V6.9267H218.6762Z" fill="#222540"></path>
-<path d="M218.6762 -18.5859H244.1879V6.9267H218.6762Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M244.1872 -18.5859H269.6989V6.9267H244.1872Z" fill="#222540"></path>
-<path d="M244.1872 -18.5859H269.6989V6.9267H244.1872Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-23.6875-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M1.8242-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M27.3359-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M52.8477-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M180.4062-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M205.9182-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M231.4332-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M256.9452-44.097656V-18.5859" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-23.6875 6.9258L14.582 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M1.8242 6.9258L14.582 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M27.3359 6.9258L14.582 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M52.8477 6.9258L14.582 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M180.4062 6.9258L218.6762 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M205.9182 6.9258L218.6762 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M231.4332 6.9258L218.6762 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M256.9452 6.9258L218.6762 32.4375" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-69.6094 32.4375H98.7692V57.9496H-69.6094Z" fill="#2b2f5e"></path>
-<path d="M-69.6094 32.4375H98.7692V57.9496H-69.6094Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M134.4842 32.4375H302.8672V57.9496H134.4842Z" fill="#2b2f5e"></path>
-<path d="M134.4842 32.4375H302.8672V57.9496H134.4842Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-36.445311 -69.6094H-10.9336V-44.0968H-36.445311Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-10.9336 -69.6094H14.5781V-44.0968H-10.9336Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M14.582 -69.6094H40.0937V-44.0968H14.582Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M40.0938 -69.6094H65.6055V-44.0968H40.0938Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M167.6522 -69.6094H193.1639V-44.0968H167.6522Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M193.1642 -69.6094H218.6759V-44.0968H193.1642Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M218.6762 -69.6094H244.1879V-44.0968H218.6762Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M244.1872 -69.6094H269.6989V-44.0968H244.1872Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-36.445311 -18.5859H-10.9336V6.9267H-36.445311Z" class="cell"></path>
+<path d="M-36.445311 -18.5859H-10.9336V6.9267H-36.445311Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-10.9336 -18.5859H14.5781V6.9267H-10.9336Z" class="cell"></path>
+<path d="M-10.9336 -18.5859H14.5781V6.9267H-10.9336Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M14.582 -18.5859H40.0937V6.9267H14.582Z" class="cell"></path>
+<path d="M14.582 -18.5859H40.0937V6.9267H14.582Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M40.0938 -18.5859H65.6055V6.9267H40.0938Z" class="cell"></path>
+<path d="M40.0938 -18.5859H65.6055V6.9267H40.0938Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M167.6522 -18.5859H193.1639V6.9267H167.6522Z" class="cell"></path>
+<path d="M167.6522 -18.5859H193.1639V6.9267H167.6522Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M193.1642 -18.5859H218.6759V6.9267H193.1642Z" class="cell"></path>
+<path d="M193.1642 -18.5859H218.6759V6.9267H193.1642Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M218.6762 -18.5859H244.1879V6.9267H218.6762Z" class="cell"></path>
+<path d="M218.6762 -18.5859H244.1879V6.9267H218.6762Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M244.1872 -18.5859H269.6989V6.9267H244.1872Z" class="cell"></path>
+<path d="M244.1872 -18.5859H269.6989V6.9267H244.1872Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-23.6875-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M1.8242-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M27.3359-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M52.8477-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M180.4062-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M205.9182-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M231.4332-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M256.9452-44.097656V-18.5859" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-23.6875 6.9258L14.582 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M1.8242 6.9258L14.582 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M27.3359 6.9258L14.582 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M52.8477 6.9258L14.582 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M180.4062 6.9258L218.6762 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M205.9182 6.9258L218.6762 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M231.4332 6.9258L218.6762 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M256.9452 6.9258L218.6762 32.4375" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-69.6094 32.4375H98.7692V57.9496H-69.6094Z" class="cellp"></path>
+<path d="M-69.6094 32.4375H98.7692V57.9496H-69.6094Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M134.4842 32.4375H302.8672V57.9496H134.4842Z" class="cellp"></path>
+<path d="M134.4842 32.4375H302.8672V57.9496H134.4842Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
 
 
 
@@ -236,16 +230,16 @@
 <foreignObject x="244.1872" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{33}$</div></foreignObject>
 <foreignObject x="-69.6094" y="32.4375" width="168.3786" height="25.5121"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{00}x_0+w_{01}x_1+w_{02}x_2+w_{03}x_3$</div></foreignObject>
 <foreignObject x="134.4842" y="32.4375" width="168.383" height="25.5121"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{30}x_0+w_{31}x_1+w_{32}x_2+w_{33}x_3$</div></foreignObject>
-</g></svg><figcaption>Flattened 4x4 matrix-vector product</figcaption></figure>
+</g></svg></div><figcaption>Flattened 4x4 matrix-vector product</figcaption></figure>
 <p>As you can see, repeating the input vector to match the length of the weight vector has given us a <em>different</em> way to perform the matrix-vector product, all in one dimension! This is good, because 1D vectors, or <em>registers</em>, are exactly what CPUs use to parallelize operations.</p>
-<h2 id="fewer-bits-faster-code">Fewer Bits, Faster Code</h2>
+<h2 id="fewer-bits-faster-code" class="sec-2"><span class="secnum">1.3</span>Fewer Bits, Faster Code</h2>
 <p>So far, I've shown you how to rearrange the matrix-vector product in a way that fits on a CPU register. Since registers are the fundamental unit of SIMD programming, it's good practice to maximize the performance we get out of each one --- the more multiplications we can fit into a single register, the better. Unless you're still on Intel Pentium, your CPU will typically have either 256- or 512-bit wide registers, which would fit 8 or 16 float32s respectively. However, floats are slow, so our first order of business is to use int32s instead. Faster, but we can do better.</p>
 <p>The problem is that we're still using four whole bytes to store one integer, which limits the throughput of even the widest 512-bit registers. Instead, we can sacrifice some precision to make our integers smaller --- namely, by shrinking them all the way down to int8. This technique, known as <em>quantization</em>, puts us as fast as we can make it on CPU, fitting up to a whopping 64 integers on a single register! Despite the loss in precision, the quadrupled speed more than makes up for it in elo, which, at the end of the day, is all we care about.</p>
-<h2 id="dpbusd-the-perfect-instruction">dpbusd: The Perfect Instruction</h2>
+<h2 id="dpbusd-the-perfect-instruction" class="sec-2"><span class="secnum">1.4</span>dpbusd: The Perfect Instruction</h2>
 <p>Now that I've walked you through all the details, it's time to put our lessons into practice. Namely, we need an efficient way to perform a flattened matrix-vector multiplication that fits on one register, using int8 arithmetic. Surely there isn't an instruction that specific, right? Actually, there is! Due to the magic of Intel's obscure VNNI extension, the instruction dpbusd ("dot-product byte unsigned-signed dword") turns out to be exactly what we need for this operation. What does it do? Exactly what I've described so far! It takes in two registers --- one of int8s and the other of uint8s --- and computes the group-wise dot product between successive groups of four integers, finally spitting out a register int32s. But this is just the algorithm shown in Figure <a href="#4x4-flattened">2</a>{reference-type="ref" reference="4x4-flattened"}! So long as one of the input registers contains uint8s, our flattened matrix-multiplication algorithm maps <em>exactly</em> onto what dpbusd does under the hood. Looks like layer 1 isn't so troublesome after all.</p>
-<h1 id="implementation-details">Implementation Details</h1>
+<h1 id="implementation-details" class="sec-1"><span class="secnum">2</span>Implementation Details</h1>
 <p>At this point, all that's left is to translate our ideas into code. Specifically, we need to repeat, or <em>broadcast</em>, four elements of the input vector across an entire register, and load in the corresponding weights. We also need to make sure one the registers contains unsigned integers, while the other contains signed integers, since this is the format dpbusd expects. Fortunately, since layer 0 ends with a clipped or squared-clipped ReLU, its outputs are always non-negative, so we can safely store them in uint8. Algorithmicially, this looks a little bit like</p>
-<div class="codehilite"><pre><span></span><code><span class="c1">// x is assumed to be of type uint8_t[4], std::bitcast reads all of it as one uint32_t</span>
+<div class="codehilite"><pre><span></span><code class="language-cpp"><span class="c1">// x is assumed to be of type uint8_t[4], std::bitcast reads all of it as one uint32_t</span>
 <span class="n">__m512i</span><span class="w"> </span><span class="n">inputs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm512_set1_epi32</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">bitcast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">));</span><span class="w"> </span>
 <span class="n">__m512i</span><span class="w"> </span><span class="n">weights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm512_loadu_si512</span><span class="p">(</span><span class="k">reinterpret_cast</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">__m512i</span><span class="o">*&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">w</span><span class="p">));</span>
 
@@ -254,19 +248,19 @@
 </code></pre></div>
 
 <p>Notice how I mentioned <em>accumulation</em> – as it turns out, <code>dpbusd</code> actually <em>adds</em> the matrix-vector product to an existing tally! For a single 16x4 matrix, we accumulate into a bunch of zeros since we don't need it, but for bigger matrices, it makes all the difference.</p>
-<h2 id="partitioning-the-l1-matrix">Partitioning the L1 Matrix</h2>
+<h2 id="partitioning-the-l1-matrix" class="sec-2"><span class="secnum">2.1</span>Partitioning the L1 Matrix</h2>
 <p>You might remember that our original layer 1 matrix had shape 16x1024, and are probably wondering how to implement a matrix-vector product that wide using an algorithm that handles only four inputs at a time. Well, the trick is to <em>partition</em> the input matrix into many 16x4 blocks, each of which can be handled by dpbusd, and then sum together the results. This looks like the diagram below, where we're just running dpbusd on each of the $1024/4=256$ tiles and summing the results. Algorithmically? Just directly replace the <code>_mm512_setzero_si512()</code> with the <code>outputs</code> register, and it's all taken care of for you.</p>
-<figure class="figure--svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="339.078291pt" height="180.254521pt" viewBox="-66.687486 -86.687166 339.078291 180.254521" role="img" data-themed="true">
+<figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="339.078291pt" height="180.254521pt" viewBox="-66.687486 -86.687166 339.078291 180.254521" role="img" data-themed="true">
 <g>
-<path d="M-22.816406-47.585937V54.4647H22.5391V-47.585937Z" fill="#2b2f5e"></path>
-<path d="M-22.816406-47.585937V54.4647H22.5391V-47.585937Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M22.5391-47.585937V54.4647H67.8945V-47.585937Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M67.8945-47.585937V54.4647H113.2503V-47.585937Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M181.2813-47.585937V54.4647H226.6363V-47.585937Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M226.6363-47.585937V54.4647H271.9923V-47.585937Z" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-22.816406-52.12109C-21.917968-53.91406-19.82812-55.10937-16.83984-55.10937H-6.1172C-3.1289-55.10937-1.0352-56.30469-.1367-58.0977C.7578-56.30469 2.8516-55.10937 5.8398-55.10937H16.5625C19.5508-55.10937 21.6445-53.91406 22.5391-52.12109" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-22.816406 58.9997C-21.917968 60.7927-19.82812 61.9887-16.83984 61.9887H118.6093C121.5973 61.9887 123.6913 63.1837 124.5903 64.9767C125.4843 63.1837 127.5783 61.9887 130.5663 61.9887H266.0153C269.0043 61.9887 271.0933 60.7927 271.9923 58.9997" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
-<path d="M-27.35156-47.585937C-29.14453-46.687499-30.33984-44.59375-30.33984-41.60547V-2.5391C-30.33984 .4531-31.53516 2.543-33.3281 3.4414C-31.53516 4.3359-30.33984 6.4297-30.33984 9.418V48.4883C-30.33984 51.4766-29.14453 53.5667-27.35156 54.4647" stroke="#c4c4c4" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-22.816406-47.585937V54.4647H22.5391V-47.585937Z" class="cellp"></path>
+<path d="M-22.816406-47.585937V54.4647H22.5391V-47.585937Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M22.5391-47.585937V54.4647H67.8945V-47.585937Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M67.8945-47.585937V54.4647H113.2503V-47.585937Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M181.2813-47.585937V54.4647H226.6363V-47.585937Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M226.6363-47.585937V54.4647H271.9923V-47.585937Z" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-22.816406-52.12109C-21.917968-53.91406-19.82812-55.10937-16.83984-55.10937H-6.1172C-3.1289-55.10937-1.0352-56.30469-.1367-58.0977C.7578-56.30469 2.8516-55.10937 5.8398-55.10937H16.5625C19.5508-55.10937 21.6445-53.91406 22.5391-52.12109" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-22.816406 58.9997C-21.917968 60.7927-19.82812 61.9887-16.83984 61.9887H118.6093C121.5973 61.9887 123.6913 63.1837 124.5903 64.9767C125.4843 63.1837 127.5783 61.9887 130.5663 61.9887H266.0153C269.0043 61.9887 271.0933 60.7927 271.9923 58.9997" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
+<path d="M-27.35156-47.585937C-29.14453-46.687499-30.33984-44.59375-30.33984-41.60547V-2.5391C-30.33984 .4531-31.53516 2.543-33.3281 3.4414C-31.53516 4.3359-30.33984 6.4297-30.33984 9.418V48.4883C-30.33984 51.4766-29.14453 53.5667-27.35156 54.4647" class="grid" fill="none" stroke-width=".79701" stroke-miterlimit="10"></path>
 
 
 
@@ -275,33 +269,27 @@
 <foreignObject x="-64" y="-6.56" width="28" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="fo lbl">16</div></foreignObject>
 <foreignObject x="113.2503" y="-6.56" width="68.031" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="fo dots">...</div></foreignObject>
 <foreignObject x="-22.816406" y="67" width="294.8087" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="fo lbl">1024</div></foreignObject>
-</g></svg><figcaption>A 16x1024 matrix split into 256 16x4 blocks</figcaption></figure>
+</g></svg></div><figcaption>A 16x1024 matrix split into 256 16x4 blocks</figcaption></figure>
 <p>Of course, to actually implement this algorithm, we need to make sure the matrix is stored in a format ready to be tiled, or we'll waste time shuffling the entries before every load. To fix this, we just pre-permute the the matrix at startup, flattening it into blocks of 16x4 entries stored back-to-back. This way, each load is simply the next block in the array.</p>
-<h2 id="avx2-considerations">AVX2 Considerations</h2>
+<h2 id="avx2-considerations" class="sec-2"><span class="secnum">2.2</span>AVX2 Considerations</h2>
 <p>Lastly, its worth noting that VNNI is typically only supported by the latest generation of AVX-512 capable CPUs. If you're on AVX-2, simply make the following replacement </p>
-<div class="codehilite"><pre><span></span><code><span class="c1">// FROM</span>
+<div class="codehilite"><pre><span></span><code class="language-cpp"><span class="c1">// FROM</span>
 <span class="n">outputs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm256_dpbusd_epi32</span><span class="p">(</span><span class="n">outputs</span><span class="p">,</span><span class="w"> </span><span class="n">inputs</span><span class="p">,</span><span class="w"> </span><span class="n">weights</span><span class="p">);</span><span class="w"> </span><span class="c1">// 256-bit since AVX-2 doesn't have 512-bit registers</span>
 
 <span class="c1">// TO</span>
 <span class="n">outputs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm256_add_epi32</span><span class="p">(</span><span class="n">outputs</span><span class="p">,</span><span class="w"> </span><span class="n">_mm256_madd_epi16</span><span class="p">(</span><span class="n">_mm256_maddubs_epi16</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span><span class="w"> </span><span class="n">weights</span><span class="p">),</span><span class="w"> </span><span class="n">_mm256_set1_epi16</span><span class="p">(</span><span class="mi">1</span><span class="p">)));</span>
 </code></pre></div>
 
-<p>and you're good to go. Happy chessing!</p></div><nav class="post-nav"><a class="post-nav-item post-nav-newer" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">Next →</span><span class="post-nav-title">Deconstructing AlphaGo: Exploring Monte Carlo Tree Search</span></a></nav></article><div class="post-asides"></div></div><button class="toc-toggle" id="toc-toggle" aria-label="Table of contents" aria-expanded="false">§</button>
-  </main>
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <span>&copy; 2026 &middot; selena</span>
-      <nav class="footer-links"><a href="../../projects.html">projects</a><a href="../../blog.html">blog</a><a href="../../about.html">about</a></nav>
-    </div>
-  </footer>
-  <button id="back-to-top" class="back-to-top" aria-label="Back to top">&uarr; top</button>
-  <div id="search-overlay" class="search-overlay">
-    <div class="search-panel">
-      <div class="search-input-row">
-        <span class="search-prompt">&#8981;</span>
-        <input id="search-input" type="text" placeholder="search posts, projects&hellip;" autocomplete="off">
-        <kbd>esc</kbd>
-      </div>
+<p>and you're good to go. Happy chessing!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-newer" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">Next →</span>Exploring Monte Carlo Tree Search</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">§ contents</button>
+    </main>
+    <footer class="site-footer">
+      <span>&copy; 2026 selena</span>
+      <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
+    </footer>
+  </div>
+  <div id="search-overlay" class="search-overlay" hidden>
+    <div class="search-panel" role="dialog" aria-label="Search">
+      <input id="search-input" type="text" placeholder="search posts, projects…" autocomplete="off" aria-label="Search posts and projects">
       <div id="search-results" class="search-results"></div>
     </div>
   </div>

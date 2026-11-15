@@ -1,9 +1,10 @@
 ---
-title: "Deconstructing AlphaGo: Exploring Monte Carlo Tree Search"
+title: "Exploring Monte Carlo Tree Search"
 description: |
   What do you do when there are too many possibilities?
 author: "selena"
 date: 2026-06-08
+field: machine learning
 ---
 
 In what's since become a watershed moment in AI, DeepMind's AlphaGo [defeated 18-time Go champion Lee Sedol](http://theguardian.com/technology/2016/mar/15/googles-alphago-seals-4-1-victory-over-grandmaster-lee-sedol) in 2016, about a decade earlier than expected. DeepMind would then go on to produce a flurry of advancements: first [AlphaGo Zero](https://www.nature.com/articles/nature24270), which taught itself instead of learning from humans, and then [AlphaZero](https://www.science.org/doi/10.1126/science.aar6404), which extended the approach to other board games like chess and shogi. Throughout these advancements was an approach known as _Monte Carlo tree search_, or _MCTS_ for short, but when I first got into learning about it, I couldn't find any good resources. To fix this, I've written this blogpost, that hopefully demystifies some of the confusion for you too. I'll start by giving the basic idea, and then formalizing it as needed.

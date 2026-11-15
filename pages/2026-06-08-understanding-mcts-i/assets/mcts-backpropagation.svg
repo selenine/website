@@ -2,7 +2,7 @@
   <title>MCTS stage 4 — Backup</title>
   <desc>The leaf value v is propagated up the selection path. Upward arrows run from Bxc6 through a6 and Bb5 to the root, and each visited node carries a pulse ring indicating its visit count N and mean value Q have been updated.</desc>
   <defs>
-    <marker id="bak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a5b4fc"></path></marker>
+    <marker id="bak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"></path></marker>
   </defs>
   
 

@@ -1,0 +1,51 @@
+/* Matrix diagrams (diagrams/*.svg). Cell grid in muted hairlines, highlighted
+   cells on wash/rule grounds; labels are HTML in foreignObject so MathJax can
+   typeset them. Colours come from the theme tokens. */
+
+.fig-media svg .grid {
+  stroke: var(--muted);
+}
+
+.fig-media svg .cell {
+  fill: var(--wash);
+}
+
+.fig-media svg .cellp {
+  fill: var(--rule);
+}
+
+.fig-media svg foreignObject {
+  overflow: visible;
+}
+
+.fig-media svg .fo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+  font-family: var(--mono);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.fig-media svg .fo.lbl {
+  font-size: 11px;
+}
+
+.fig-media svg .fo.res {
+  font-size: 8.5px;
+}
+
+.fig-media svg .fo.op {
+  font-size: 17px;
+}
+
+.fig-media svg .fo.dots {
+  font-size: 13px;
+}
+
+.fig-media svg .fo .MathJax {
+  margin: 0 !important;
+}

@@ -1,8 +1,8 @@
 <svg width="680" height="420" viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" role="img" data-themed="true">
   <title>MCTS stage 1 — Selection</title>
-  <desc>Minimax-style Ruy Lopez tree (pruned branches removed). A purple PUCT path descends from the root through Bb5 and a6 to the leaf Bxc6, marked as the node to expand. Arrowheads show the downward direction of selection.</desc>
+  <desc>Minimax-style Ruy Lopez tree (pruned branches removed). A bold PUCT path descends from the root through Bb5 and a6 to the leaf Bxc6, marked as the node to expand. Arrowheads show the downward direction of selection.</desc>
   <defs>
-    <marker id="sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a5b4fc"></path></marker>
+    <marker id="sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"></path></marker>
   </defs>
   
 

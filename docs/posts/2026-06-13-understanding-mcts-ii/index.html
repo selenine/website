@@ -3,159 +3,135 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MCTS as Regularized Policy Optimization — selenography</title>
+  <title>MCTS From First Principles — selenography</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../style.css">
+  
   <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]]},options:{skipHtmlTags:["script","noscript","style","textarea","pre"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
-  <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);})();</script>
+  <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
   <script>window.__ROOT_REL__ = "../../";</script>
 </head>
 <body data-page="post">
-  <canvas id="dotfield" class="dot-bg" aria-hidden="true"></canvas>
-  <div id="reading-progress" class="reading-progress"></div>
-  <header class="site-header">
-    <nav class="site-nav">
-      <div class="nav-brand"><a href="../../index.html">selenography</a></div>
-      <ul class="nav-links"><li><a href="../../projects.html">Projects</a></li><li><a href="../../blog.html">Blog</a></li><li><a href="../../about.html">About</a></li></ul>
-      <div class="nav-end">
-        <button class="search-btn" id="search-btn" aria-label="Search">Search <kbd>&#8984;K</kbd></button>
-        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode">◑</button>
-        <button class="nav-menu-btn" id="nav-menu-btn" aria-label="Open menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
-    </nav>
-  </header>
-  <main>
-    <div class="post-layout"><aside class="post-toc"><div class="toc-inner"><p class="toc-label">Contents</p><div class="toc">
+  <div class="frame">
+    <header class="site-header">
+      <a class="site-name" href="../../index.html">selenography</a>
+      <nav class="site-nav" aria-label="Site"><a href="../../blog.html">writing</a><a href="../../projects.html">software</a><a href="../../about.html">about</a></nav>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>
+      </button>
+    </header>
+    <main>
+      <article class="post"><header class="post-header"><p class="post-label">Machine learning · Note</p><h1 class="post-title">MCTS From First Principles</h1><p class="post-subtitle">It's just the chain rule!
+</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="mono">2026-06-13 · 8 min</dd></div><div><dt>Code</dt><dd class="mono"><a class="code-link" href="index.Rmd">index.Rmd<svg class="ext-arrow" aria-hidden="true" width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8L8 2M3.5 2H8V6.5"/></svg></a></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
 <ul>
-<li><a href="#setup-and-notation">Setup and Notation</a></li>
-<li><a href="#a-slightly-different-optimization-problem">A Slightly Different Optimization Problem</a></li>
-<li><a href="#whats-next-extensions-to-mcts">What's Next: Extensions to MCTS</a></li>
+<li><a href="#setup-and-notation"><span class="secnum">1</span>Setup and Notation</a></li>
+<li><a href="#a-slightly-different-optimization-problem"><span class="secnum">2</span>A Slightly Different Optimization Problem</a><ul>
+<li><a href="#why-use-steepest-ascent-over-discrete-steps"><span class="secnum">2.1</span>Why use steepest ascent over discrete steps?</a></li>
+</ul>
+</li>
+<li><a href="#whats-next-extensions-to-mcts"><span class="secnum">3</span>What's Next: Extensions to MCTS</a></li>
 </ul>
 </div>
-</div></aside><article class="post-wrap"><header class="post-header"><div class="post-header-body"><h1>MCTS as Regularized Policy Optimization</h1><p class="subtitle">Deriving pUCT from first principles
-</p><p class="byline"><span>selena</span><span class="sep">&middot;</span><span>Jun 13, 2026</span><span class="sep">&middot;</span><span>10 min read</span></p></div></header><div class="post-body"><p>Last time, I explained the core idea behind the machine learning algorithm known as Monte Carlo tree search, and mentioned that the core equation behind it (pUCT) was derived largely by experiment. However, there's since been progress in understanding it theoretically, and this sequel will focus on how one might derive it. I'll warn you though, there's a lot of computation ahead until the satisfying result. <sup class="aside-ref">1</sup><span class="aside-note"><span class="aside-num">1</span> I largely follow the approach in <a href="https://arxiv.org/abs/2007.12509">Grill et al. (2020)</a>, for a deeper view, including generalizations to a broad family of algorithms, please have a read! </span></p>
-<h1 id="setup-and-notation">Setup and Notation</h1>
-<p>In a slight change from last time (to something that's more in line with mainstream reinforcement learning literature), let's call each state (such as a board position) $x$, each action (such as a move) $a$, and the policy value (or just policy) of $a$ at $x$ $\pi_{\theta}(a|x)$, where I'm using $\theta$ to indicate that the policy is a function of some neural network's parameters. Now let's say $\hat{\pi}$ is the <em>empirical visit distribution</em>, that is, the normalized visit counts for each action from a given state <sup class="aside-ref">2</sup><span class="aside-note"><span class="aside-num">2</span> The use of the policy-style notation $\hat{\pi}$ is intentional, this will turn out to be the target to which we're optimizing our policy </span></p>
+</aside><div class="post-article"><div class="post-body"><p>Last time, we explored the core idea behind the machine learning algorithm known as Monte Carlo tree search, and noted that the core equation behind it (pUCT) was derived largely by experiment. However, there's since been progress in understanding it theoretically, and this sequel will focus on how one might derive it. <sup class="aside-ref">1</sup><span class="aside-note"><span class="aside-num">1</span> We largely follow the approach in <a href="https://arxiv.org/abs/2007.12509">Grill et al. (2020)</a>, for a deeper view, including generalizations to a broad family of algorithms, please have a read! </span></p>
+<h1 id="setup-and-notation" class="sec-1"><span class="secnum">1</span>Setup and Notation</h1>
+<p>In a slight change from last time (to something that's more in line with mainstream reinforcement learning literature), denote each state (such as a board position) by $x$, each action (such as a move) by $a$, and the policy value (or just policy) of $a$ at $x$ by $\pi_{\theta}(a|x)$, where $\theta$ parameterizes the policy. <sup class="aside-ref">2</sup><span class="aside-note"><span class="aside-num">2</span> For example, if $\pi$ was a neural network then $\theta$ lists its weights and biases </span>. Also, we'll note that policies are always expressed as probability distributions (simply by defining each state's value as a proportion of the total), which will allow for some nice tricks later on. Now, let's define $\hat{\pi}$ to be the <em>empirical visit distribution</em>, or the normalized visit counts for each action from a given state <sup class="aside-ref">3</sup><span class="aside-note"><span class="aside-num">3</span> The use of the policy-style notation $\hat{\pi}$ is intentional; this will turn out to be the target we're optimizing our policy towards </span></p>
 <p>$$
 \hat{\pi}(a|x)=\frac{1+n(x,a)}{|\mathcal{A}|+\sum_{b}{n(x,b)}}
 $$</p>
-<p>Unlike last time, we add an extra factor of $|\mathcal{A}|$, or the total number of actions available. Moving forward, I'll adopt the shorthand $n_{a}$ when there's only one choice for $x$, and $N(x)$ for the number of times we took any action from $x$ (or $\sum_{b}n_{b}$). Additionally, let's define the special constant $\lambda_{N}$ by </p>
+<p>You'll note that we've added $+1$ to the numerator, this will prevent a division by zero later on <sup class="aside-ref">4</sup><span class="aside-note"><span class="aside-num">4</span> It also disappears in the final result, so it doesn't matter that we've done this </span> Moving forward, we'll use the shorthand $n_{a}$ for $n(x,a)$ when $x$ is obvious, and $N(x)$ for the sum $\sum_{b}n_{b}$ (or the number of actions taken at all). Additionally, define the special constant $\lambda_{N}$ by </p>
 <p>$$
 \lambda_{N}=c\cdot\frac{\sqrt{\sum_{b}n_{b}}}{|\mathcal{A}|+\sum_{b}n_{b}}
 $$</p>
-<p>Now let's recall the pUCT formula from last time, it was choosing the action $a^{\star}$ that maximized</p>
+<p>Now recall that the pUCT formula (from last time) chose the action $a^{\star}$ that maximized</p>
 <p>$$
 a^{\star}=\arg\max_{a}\left[Q(x,a)+c_{\text{pUCT}}\cdot\pi_{\theta}(a|x)\cdot\frac{\sqrt{\sum_{b}n_{b}}}{1+n_{a}}\right]
 $$</p>
-<p>If I force $c=c_{\text{pUCT}}$, I can use our two newly defined quantities to write <sup class="aside-ref">3</sup><span class="aside-note"><span class="aside-num">3</span> Specifically, $\lambda_{N}$ absorbs $c_{\text{pUCT}}$ and the square root and $\hat{\pi}$ absorbs our policy; what's left cancels </span></p>
+<p>If we set $c=c_{\text{pUCT}}$, our two newly defined quantities allow us re-express $a^{\star}$ as</p>
 <p>$$
 a^{\star}=\arg\max_{a}\left[Q(x,a)+\lambda_{N}\cdot\frac{\pi_{\theta}(a|x)}{\hat{\pi}(a|x)}\right]
 $$</p>
-<p>If we use boldface notation to form vectors over all actions, so that say, $\mathbf{q}$ is now the vector of $Q(x,a)$'s for all possible actions $a$, we can compactly write</p>
+<p>Using boldface notation to form vectors over all actions (so for example $\mathbf{q}$ is the vector of $Q(x,a)$s) we can compactly write</p>
 <p>$$
 a^{\star}=\arg\max\left[\mathbf{q}+\lambda_{N}\frac{\boldsymbol{\pi_{\theta}}}{\boldsymbol{\hat{\pi}}}\right]
 $$</p>
-<p>Seems pointless, but this will save me from writing the same thing over and over later!</p>
+<p>This shorthand will save us a lot of notational hassle moving forward.</p>
 <p>Lastly, one useful quantity that will keep showing up is the <em>Kullback-Leibler divergence</em> between two distributions, which is defined as </p>
 <p>$$
 \mathrm{KL}[p,q]=\sum_{x}(p(x)\log p(x)-p(x)\log q(x))
 $$</p>
-<p>or the average difference between the log-probabilities of $P$ and $Q$ <em>with respect to</em> $P$. With a little algebra, we can simplify this to <sup class="aside-ref">4</sup><span class="aside-note"><span class="aside-num">4</span> This second expression is actually how KL-divergence is usually introduced, but it's less intuitive at a glance </span></p>
+<p>or the average difference between the log-probabilities of $P$ and $Q$ <em>with respect to</em> $P$. More compactly (and standardly), we may write</p>
 <p>$$
 \mathrm{KL}[p,q]=\sum_{x}p(x)\log\left(\frac{p(x)}{q(x)}\right)
 $$</p>
-<h1 id="a-slightly-different-optimization-problem">A Slightly Different Optimization Problem</h1>
-<p>Let's say we're given a policy $\boldsymbol{\pi_{\theta}}$, some vector $\mathbf{q}$ of values, and an empirical visit distribution $\boldsymbol{\hat{\pi}}$. We can use our visit distribution to define a "quasi-policy" that just assesses moves based on how often we've seen them <sup class="aside-ref">5</sup><span class="aside-note"><span class="aside-num">5</span> Of course, we can't really know this policy before searching a bit, but once we have it can still function as a means to assess moves </span>, so suppose we'd like to choose the optimal action $\bar{a}$ <em>but that doesn't drift too far away from our initial policy's best</em>. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span> Since $\boldsymbol{\hat{\pi}}$ is ultimately constructed algorithmically from $\boldsymbol{\pi_{\theta}}$, they implicitly can't drift too far away from each other. This just makes that explicit. </span> Formally, this looks like optimizing the <em>regularized policy</em> </p>
+<h1 id="a-slightly-different-optimization-problem" class="sec-1"><span class="secnum">2</span>A Slightly Different Optimization Problem</h1>
+<p>Suppose we're given a "prior" policy $\boldsymbol{\pi_{\theta}}$ and a vector $\mathbf{q}$ of estimated values. Ideally, we'd like to base our actions on $\mathbf{q}$ directly, since, unlike the policy, they're updated live from the search. However, $\mathbf{q}$ is obtained from perhaps a few thousand positions, while $\boldsymbol{\pi_{\theta}}$ is fitted across millions of games. We can compromise by finding the best policy with respect to $\mathbf{q}$ using $\boldsymbol{\pi_{\theta}}$ as a reference point, formally:</p>
 <p>$$
-\bar{a}=\arg\max_{a}\left[\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\boldsymbol{\hat{\pi}}]\right]
+\boldsymbol{\bar{\pi}}=\arg\max_{\mathbf{y}\in\Delta}\left[\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]\right]
 $$</p>
-<p>where we're using the KL-divergence from earlier as a measure of difference between the two policies. <sup class="aside-ref">7</sup><span class="aside-note"><span class="aside-num">7</span> Policies are, by definition, defined as distributions over actions as to how likely an action is to be best, so we can do this </span>. Unlike our initial policy $\boldsymbol{\pi_{\theta}}$, $\boldsymbol{\hat{\pi}}$ keeps changing as we search more, so let's look at how the optimal action might change we're we to search a little bit more. <sup class="aside-ref">8</sup><span class="aside-note"><span class="aside-num">8</span> Technically, $n_{a}$ is discrete, but allowing it to take continuous values is what reveals the insight </span> We'll start by expanding the inner expressions to their full forms: </p>
+<p>where $\Delta$ is the set of probability distributions (and hence policies) over $\mathcal{A}$. The KL-divergence penalizes $\mathbf{y}$ from straying too far from $\boldsymbol{\pi_{\theta}}$, and $\lambda$ controls its strength. <sup class="aside-ref">5</sup><span class="aside-note"><span class="aside-num">5</span> This is why it's useful to express policies as distributions! Otherwise we couldn't use the KL-divergence </span></p>
+<p>MCTS, on the other hand, only increments the visit count $n_{a}$ of the action $a$ it chooses, so a natural question is finding the <em>best</em> increment possible. If we write the objective as</p>
 <p>$$
-\begin{aligned}
-\frac{\partial}{\partial n_{a}}\Big(\mathbf{q}^{\top}&\boldsymbol{\hat{\pi}}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\boldsymbol{\hat{\pi}}]\Big)= \\ 
-&\frac{\partial}{\partial n_{a}}\Bigg[\underbrace{\sum_{b}\left(q_{b}\cdot\frac{n_{b}+1}{|\mathcal{A}|+\sum_{c}n_{c}}\right)}_{A} \\
-&+\underbrace{\lambda\sum_{b}\pi_{\theta}(b)\log\left(\frac{n_{b}+1}{(|\mathcal{A}|+\sum_{c}n_{c})\cdot\pi_{\theta}(b)}\right)}_{B}\Bigg]
-\end{aligned}
+f(\mathbf{y})=\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]
 $$</p>
-<p>Let's tackle $A$ first. We can push the derivative inside the sum to get </p>
+<p>we'd then like to solve</p>
 <p>$$
-\frac{\partial A}{\partial n_{a}}=\sum_{b}\frac{\partial}{\partial n_{a}}\left(q_{b}\cdot\frac{n_{b}+1}{|\mathcal{A}|+\sum_{c}n_{c}}\right)
+\arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}
 $$</p>
-<p>Since $n_{b}$ only increments when $b=a$, we can define an increment function with $\delta_{ab}$ equalling $1$ if $b=a$ and $0$ if not. <sup class="aside-ref">9</sup><span class="aside-note"><span class="aside-num">9</span> Some may recognize this function as the <em>Kroenecker delta</em> </span> Ignoring $q_{b}$ for the time being, we can use the quotient rule from calculus to get</p>
+<p>where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect <em>where we are right now</em>. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span> You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too! </span></p>
+<p>Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in</p>
 <p>$$
-\begin{aligned}
-\frac{\partial}{\partial n_{a}}&\left(\frac{n_{b}+1}{|\mathcal{A}|+\sum_{c}n_{c}}\right) \\
-&=\frac{\delta_{ab}(|\mathcal{A}|+\sum_{c}n_{c})-(n_{b}+1)\cdot 1}{(|\mathcal{A}|+\sum_{c}n_{c})^{2}} \\
-&=\frac{\delta_{ab}}{|\mathcal{A}|+\sum_{c}n_{c}}-\frac{n_{b}+1}{(|\mathcal{A}|+\sum_{c}n_{c})^{2}}
-\end{aligned}
+\hat{\pi}(b)=\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}
 $$</p>
-<p>and if I now reintroduce the sum against $q_{b}$, we get</p>
+<p>the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ <em>somewhere</em>). Writing $\delta_{ab}$ for the "increment function" <sup class="aside-ref">7</sup><span class="aside-note"><span class="aside-num">7</span> Better known as the <em>Kronecker delta</em> </span> that equals $1$ if $b=a$ and $0$ if not, we get that</p>
 <p>$$
-\begin{aligned}
-sum_{b}\frac{\partial}{\partial n_{a}}&\left(q_{b}\cdot\frac{n_{b}+1}{|\mathcal{A}|+\sum_{c}n_{c}}\right) \\
-&=\frac{q_{a}}{|\mathcal{A}|+\sum_{c}n_{c}}+\underbrace{\left(-\frac{\sum_{b}q_{b}(n_{b}+1)}
-{(|\mathcal{A}|+\sum_{c}n_{c})^{2}}\right)}_{c_{A}}
-\end{aligned}
+\frac{\partial\hat{\pi}(b)}{\partial n_{a}}=\frac{\delta_{ab}(|\mathcal{A}|+N)-(n_{b}+1)}{(|\mathcal{A}|+N)^{2}}=\frac{\delta_{ab}-\hat{\pi}(b)}{|\mathcal{A}|+N}
 $$</p>
-<p>where I've collected all the terms independent of $n_{a}$ into $c_{A}$. Now moving onto $B$, I'll first rewrite the logarithm using basic algebra to make it easier:</p>
+<p>which, after collecting over all $b$, gives</p>
 <p>$$
-B=\lambda\sum_{b}\pi_{\theta}(b)\left[\log(n_{b}+1)-\log\left(|\mathcal{A}|+\sum_{c}n_{c}\right)-\log\pi_{\theta}(b)\right].
+\frac{\partial\boldsymbol{\hat{\pi}}}{\partial n_{a}}=\frac{\mathbf{e}_{a}-\boldsymbol{\hat{\pi}}}{|\mathcal{A}|+N}
 $$</p>
-<p>Let's take these three terms step by step. Working it through, we get that</p>
-<ul>
-<li>
-<p>the first term is just $\frac{\partial}{\partial n_{a}}\log(n_{b}+1)=\frac{\delta_{ab}}{n_{b}+1}$, where I've used the same increment function as before since $n_{b}$ only changes when $b=a$,</p>
-</li>
-<li>
-<p>the second term is $\frac{\partial}{\partial n_{a}}\log\left(|\mathcal{A}|+\sum_{c}n_{c}\right)=\frac{1}{|\mathcal{A}|+\sum_{c}n_{c}}$ after the chain rule ($n_{a}$ only appears once in $\sum_{c}n_{c}$, so the numerator is just $1$), and</p>
-</li>
-<li>
-<p>the third term is $\frac{\partial}{\partial n_{a}}\log\pi_{\theta}(b)=0$, since our policy is fixed as we search.</p>
-</li>
-</ul>
-<p>Putting them all together, we get</p>
+<p>where $\mathbf{e}_{a}$ is the distribution <sup class="aside-ref">8</sup><span class="aside-note"><span class="aside-num">8</span> Or alternatively, basis vector in $\mathbb{R}^{\mathcal{A}}$ </span> that is $1$ at $a$ and $0$ everywhere else. This is simply the formal version of the intuitive statement that picking action $a$ nudges the visit distribution towards it.</p>
+<p>We are left with how $f$ changes with respect to $\boldsymbol{\hat{\pi}}$ Expanding the KL-divergence yields</p>
 <p>$$
-\frac{\partial B}{\partial n_{a}}=\lambda\sum_{b}\pi_{\theta}(b)\left[\frac{\delta_{ab}}{n_{b}+1}-\frac{1}{|\mathcal{A}|+\sum_{c}n_{c}}\right]
+f(\mathbf{y})=\mathbf{q}^{\top}\mathbf{y}+\lambda\sum_{b}\pi_{\theta}(b)\log y_{b}-\lambda\sum_{b}\pi_{\theta}(b)\log\pi_{\theta}(b)
 $$</p>
-<p>The first term again collapses to the case where $b=a$, and the second term is just $\frac{1}{|\mathcal{A}|+\sum_{c}n_{c}}$ since policies (like $\pi_{\theta}$) are always probability distributions. This leaves us with </p>
+<p>Since our policy is fixed as we search, the last term is independent of $\mathbf{y}$, so the derivatives with respect to each $y_{b}$ are simply</p>
 <p>$$
-\frac{\partial B}{\partial n_{a}}=\frac{\lambda\pi_{\theta}(a)}{n_{a}+1}+\underbrace{\left(-\frac{\lambda}{|\mathcal{A}|+\sum_{c}n_{c}}\right)}_{c_{B}}
+\nabla f(\mathbf{y})=\mathbf{q}+\lambda\frac{\boldsymbol{\pi_{\theta}}}{\mathbf{y}}
 $$</p>
-<p>where I've again collected all the terms independent of $n_{a}$ into $c_{B}$</p>
-<p>But now is when the magic happens. First, let's play the same trick I did in the setup to write the first term in terms of the visit distribution $\hat{\pi}$, giving</p>
+<p>where we again divide term-by-term.</p>
+<p>Putting the two together, we get</p>
 <p>$$
-\frac{\lambda\pi_{\theta}(a)}{n_{a}+1}=\frac{\lambda}{|\mathcal{A}|+\sum_{c}n_{c}}\cdot\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}
+\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\nabla f(\boldsymbol{\hat{\pi}})^{\top}\frac{\partial\boldsymbol{\hat{\pi}}}{\partial n_{a}}=\frac{1}{|\mathcal{A}|+N}\left(\mathbf{q}+\lambda\frac{\boldsymbol{\pi_{\theta}}}{\boldsymbol{\hat{\pi}}}\right)^{\top}\left(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}}\right)
 $$</p>
-<p>If we add the two halves $A$ and $B$ together, combinding $c_{A}$ and $c_{B}$ into just $c$ along the way, we get the final closed form for our policy optimization:</p>
+<p>Taking the dot product with $\mathbf{e}_{a}$ gives the $a$-th entry of $\mathbf{q}$, and doing the same with $\boldsymbol{\hat{\pi}}$ gives $\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}+\lambda\sum_{b}\pi_{\theta}(b)=\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}+\lambda$, since policies are always probability distributions. Therefore, we have the solution</p>
 <p>$$
-\frac{\partial}{\partial n_{a}}\left(\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}}.\boldsymbol{\hat{\pi}}]\right)=\frac{1}{|\mathcal{A}|+\sum_{c}n_{c}}\left(\mathbf{q}+\lambda\frac{\boldsymbol{\pi_{\theta}}}{\boldsymbol{\hat{\pi}}}\right)+\underbrace{(c_{A}+c_{B})}_{c}
+\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\frac{1}{|\mathcal{A}|+N}\left[\left(q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right)-\left(\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}+\lambda\right)\right]
 $$</p>
-<p>Now if we were to pick the action $a$ that maximizes this derivative, we are effectively picking the action that causes the objective inside to increase the most. <sup class="aside-ref">10</sup><span class="aside-note"><span class="aside-num">10</span> This is related to the idea of <em>stochastic gradient ascent</em> used in the family of reinforcement learning methods known as <em>policy gradients</em>. The related method of stochastic gradient <em>descent</em>, is the backbone of all deep learning </span> <sup class="aside-ref">11</sup><span class="aside-note"><span class="aside-num">11</span> Of course, $n_{a}$ is discrete, so the step in this direction is relatively large, and the derivative may change along that step </span> But look: the added constant $c$ is independent of $n_{a}$, so removing it doesn't change the optimal action, and the factor up front is always positive (since it's counting things), so removing it doesn't change things either. But then we get</p>
+<p>We're left with interpreting what the maximizing action <em>actually does</em>. First, observe that the second bracket depends on the visit counts but <em>is the same for every action</em>, so we can subtract it without changing the optimal action. Likewise, the multiplier $\frac{1}{|\mathcal{A}|+N}$ is also the same for every action while also being positive, so we may also drop it without changing the result. This gives</p>
 <p>$$
-\arg\max_{a}\frac{\partial}{\partial n_{a}}\left(\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\boldsymbol{\hat{\pi}}]\right)=\arg\max_{a}\left[\mathbf{q}+\lambda\frac{\boldsymbol{\pi_{\theta}}}{\boldsymbol{\hat{\pi}}}\right]
+\arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\arg\max_{a}\left[q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right]
 $$</p>
-<p>and so, after making the final step of forcing $\lambda=\lambda_{N}$ from the start, <em>we've recovered pUCT</em>. Specifically, taking the action that maximizes pUCT is the same as taking an optimization step of this regularized policy optimization problem, explaining why pUCT performs so well in practice. <sup class="aside-ref">12</sup><span class="aside-note"><span class="aside-num">12</span> Surprisingly, the KL-regularization is backwards: this optimization uses the <em>reversed</em> divergence </span></p>
-<h1 id="whats-next-extensions-to-mcts">What's Next: Extensions to MCTS</h1>
-<p>Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to at least cover different regularizers for the optimization objective (going beyond KL-divergence), and planning in action spaces so large even MCTS ends up impractical. See you then!</p></div><nav class="post-nav"><a class="post-nav-item post-nav-older" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">← Previous</span><span class="post-nav-title">Deconstructing AlphaGo: Exploring Monte Carlo Tree Search</span></a></nav></article><div class="post-asides"></div></div><button class="toc-toggle" id="toc-toggle" aria-label="Table of contents" aria-expanded="false">§</button>
-  </main>
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <span>&copy; 2026 &middot; selena</span>
-      <nav class="footer-links"><a href="../../projects.html">projects</a><a href="../../blog.html">blog</a><a href="../../about.html">about</a></nav>
-    </div>
-  </footer>
-  <button id="back-to-top" class="back-to-top" aria-label="Back to top">&uarr; top</button>
-  <div id="search-overlay" class="search-overlay">
-    <div class="search-panel">
-      <div class="search-input-row">
-        <span class="search-prompt">&#8981;</span>
-        <input id="search-input" type="text" placeholder="search posts, projects&hellip;" autocomplete="off">
-        <kbd>esc</kbd>
-      </div>
+<p>Making the final assignment $\lambda=\lambda_{N}$ then recovers pUCT as promised.</p>
+<h2 id="why-use-steepest-ascent-over-discrete-steps" class="sec-2"><span class="secnum">2.1</span>Why use steepest ascent over discrete steps?</h2>
+<p>Take a peek at what incrementing $n_{a}$ actually does:</p>
+<p>$$
+\boldsymbol{\hat{\pi}}_{\text{new}}=(1-\gamma)\,\boldsymbol{\hat{\pi}}+\gamma\,\mathbf{e}_{a},\qquad\gamma=\frac{1}{|\mathcal{A}|+N+1}
+$$</p>
+<p>This means that $\boldsymbol{\hat{\pi}}_{\text{new}}-\boldsymbol{\hat{\pi}}=\gamma(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}})$, and the discrete step in fact goes in the same direction as the derivative! </p>
+<h1 id="whats-next-extensions-to-mcts" class="sec-1"><span class="secnum">3</span>What's Next: Extensions to MCTS</h1>
+<p>Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to at least cover different regularizers for the optimization objective (going beyond KL-divergence), and planning in action spaces so large even MCTS ends up impractical. See you then!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">← Previous</span>Exploring Monte Carlo Tree Search</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">§ contents</button>
+    </main>
+    <footer class="site-footer">
+      <span>&copy; 2026 selena</span>
+      <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
+    </footer>
+  </div>
+  <div id="search-overlay" class="search-overlay" hidden>
+    <div class="search-panel" role="dialog" aria-label="Search">
+      <input id="search-input" type="text" placeholder="search posts, projects…" autocomplete="off" aria-label="Search posts and projects">
       <div id="search-results" class="search-results"></div>
     </div>
   </div>

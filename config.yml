@@ -1,15 +1,13 @@
 title: "selenography"
-description: "A blog about programming, machine learning, and whatever else I find interesting."
+description: "A blog about programming, machine learning, and anything else I find interesting."
 author: "selena"
 email: "aletheia1674@gmail.com"
 base_url: ""
 
-hero:
-  title: "selena's website"
-  tagline: "a diary of her thoughts and imaginations through the web of knowledge"
-  body: ""
-
-posts_label: "Latest Posts"
+role: "CS undergraduate · machine learning and high-performance computing"
+github: "selenine"
+abstract: |
+  My central repository of ideas, projects and other paraphernalia, written as I explored them with (some) effort in making it accessible to others
 
 projects:
   - name: "Lumina"
@@ -20,9 +18,9 @@ projects:
       - text: "GitHub ↗"
         href: "https://github.com/selenine/Lumina"
 
-  - name: "Mirage"
+  - name: "libtune"
     description: "Domain-specific zeroth-order optimization library with SIMD acceleration."
-    href: "https://github.com/selenine/Mirage"
+    href: "https://github.com/selenine/libtune"
     lang: "C++"
     links:
       - text: "GitHub ↗"
@@ -36,9 +34,9 @@ projects:
         href: "https://github.com/selenine/Episteme"
 
 nav:
-  - text: "Projects"
-    href: "projects.html"
-  - text: "Blog"
+  - text: "writing"
     href: "blog.html"
-  - text: "About"
+  - text: "software"
+    href: "projects.html"
+  - text: "about"
     href: "about.html"

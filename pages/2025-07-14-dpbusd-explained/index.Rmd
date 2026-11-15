@@ -5,6 +5,7 @@ description: |
 author:
   - name: selena
 date: July 14, 2025
+field: machine learning
 output:
   distill::distill_article:
     anchor_sections: false

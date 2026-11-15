@@ -1,0 +1,114 @@
+---
+title: "MCTS From First Principles"
+description: |
+  It's just the chain rule!
+author: "selena"
+date: 2026-06-13
+field: machine learning
+tags: []
+---
+
+Last time, we explored the core idea behind the machine learning algorithm known as Monte Carlo tree search, and noted that the core equation behind it (pUCT) was derived largely by experiment. However, there's since been progress in understanding it theoretically, and this sequel will focus on how one might derive it. <aside> We largely follow the approach in [Grill et al. (2020)](https://arxiv.org/abs/2007.12509), for a deeper view, including generalizations to a broad family of algorithms, please have a read! </aside>
+
+# Setup and Notation
+
+In a slight change from last time (to something that's more in line with mainstream reinforcement learning literature), denote each state (such as a board position) by $x$, each action (such as a move) by $a$, and the policy value (or just policy) of $a$ at $x$ by $\pi_{\theta}(a|x)$, where $\theta$ parameterizes the policy. <aside> For example, if $\pi$ was a neural network then $\theta$ lists its weights and biases </aside>. Also, we'll note that policies are always expressed as probability distributions (simply by defining each state's value as a proportion of the total), which will allow for some nice tricks later on. Now, let's define $\hat{\pi}$ to be the _empirical visit distribution_, or the normalized visit counts for each action from a given state <aside> The use of the policy-style notation $\hat{\pi}$ is intentional; this will turn out to be the target we're optimizing our policy towards </aside>
+$$
+\hat{\pi}(a|x)=\frac{1+n(x,a)}{|\mathcal{A}|+\sum_{b}{n(x,b)}}
+$$
+You'll note that we've added $+1$ to the numerator, this will prevent a division by zero later on <aside> It also disappears in the final result, so it doesn't matter that we've done this </aside> Moving forward, we'll use the shorthand $n_{a}$ for $n(x,a)$ when $x$ is obvious, and $N(x)$ for the sum $\sum_{b}n_{b}$ (or the number of actions taken at all). Additionally, define the special constant $\lambda_{N}$ by 
+$$
+\lambda_{N}=c\cdot\frac{\sqrt{\sum_{b}n_{b}}}{|\mathcal{A}|+\sum_{b}n_{b}}
+$$
+
+Now recall that the pUCT formula (from last time) chose the action $a^{\star}$ that maximized
+$$
+a^{\star}=\arg\max_{a}\left[Q(x,a)+c_{\text{pUCT}}\cdot\pi_{\theta}(a|x)\cdot\frac{\sqrt{\sum_{b}n_{b}}}{1+n_{a}}\right]
+$$
+If we set $c=c_{\text{pUCT}}$, our two newly defined quantities allow us re-express $a^{\star}$ as
+$$
+a^{\star}=\arg\max_{a}\left[Q(x,a)+\lambda_{N}\cdot\frac{\pi_{\theta}(a|x)}{\hat{\pi}(a|x)}\right]
+$$
+Using boldface notation to form vectors over all actions (so for example $\mathbf{q}$ is the vector of $Q(x,a)$s) we can compactly write
+$$
+a^{\star}=\arg\max\left[\mathbf{q}+\lambda_{N}\frac{\boldsymbol{\pi_{\theta}}}{\boldsymbol{\hat{\pi}}}\right]
+$$
+This shorthand will save us a lot of notational hassle moving forward.
+
+Lastly, one useful quantity that will keep showing up is the _Kullback-Leibler divergence_ between two distributions, which is defined as 
+$$
+\mathrm{KL}[p,q]=\sum_{x}(p(x)\log p(x)-p(x)\log q(x))
+$$
+or the average difference between the log-probabilities of $P$ and $Q$ _with respect to_ $P$. More compactly (and standardly), we may write
+$$
+\mathrm{KL}[p,q]=\sum_{x}p(x)\log\left(\frac{p(x)}{q(x)}\right)
+$$
+
+# A Slightly Different Optimization Problem
+
+Suppose we're given a "prior" policy $\boldsymbol{\pi_{\theta}}$ and a vector $\mathbf{q}$ of estimated values. Ideally, we'd like to base our actions on $\mathbf{q}$ directly, since, unlike the policy, they're updated live from the search. However, $\mathbf{q}$ is obtained from perhaps a few thousand positions, while $\boldsymbol{\pi_{\theta}}$ is fitted across millions of games. We can compromise by finding the best policy with respect to $\mathbf{q}$ using $\boldsymbol{\pi_{\theta}}$ as a reference point, formally:
+$$
+\boldsymbol{\bar{\pi}}=\arg\max_{\mathbf{y}\in\Delta}\left[\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]\right]
+$$
+where $\Delta$ is the set of probability distributions (and hence policies) over $\mathcal{A}$. The KL-divergence penalizes $\mathbf{y}$ from straying too far from $\boldsymbol{\pi_{\theta}}$, and $\lambda$ controls its strength. <aside> This is why it's useful to express policies as distributions! Otherwise we couldn't use the KL-divergence </aside>
+
+MCTS, on the other hand, only increments the visit count $n_{a}$ of the action $a$ it chooses, so a natural question is finding the _best_ increment possible. If we write the objective as
+$$
+f(\mathbf{y})=\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]
+$$
+we'd then like to solve
+$$
+\arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}
+$$
+where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect _where we are right now_. <aside> You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too! </aside>
+
+Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in
+$$
+\hat{\pi}(b)=\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}
+$$
+the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ _somewhere_). Writing $\delta_{ab}$ for the "increment function" <aside> Better known as the _Kronecker delta_ </aside> that equals $1$ if $b=a$ and $0$ if not, we get that
+$$
+\frac{\partial\hat{\pi}(b)}{\partial n_{a}}=\frac{\delta_{ab}(|\mathcal{A}|+N)-(n_{b}+1)}{(|\mathcal{A}|+N)^{2}}=\frac{\delta_{ab}-\hat{\pi}(b)}{|\mathcal{A}|+N}
+$$
+which, after collecting over all $b$, gives
+$$
+\frac{\partial\boldsymbol{\hat{\pi}}}{\partial n_{a}}=\frac{\mathbf{e}_{a}-\boldsymbol{\hat{\pi}}}{|\mathcal{A}|+N}
+$$
+where $\mathbf{e}_{a}$ is the distribution <aside> Or alternatively, basis vector in $\mathbb{R}^{\mathcal{A}}$ </aside> that is $1$ at $a$ and $0$ everywhere else. This is simply the formal version of the intuitive statement that picking action $a$ nudges the visit distribution towards it.
+
+We are left with how $f$ changes with respect to $\boldsymbol{\hat{\pi}}$ Expanding the KL-divergence yields
+$$
+f(\mathbf{y})=\mathbf{q}^{\top}\mathbf{y}+\lambda\sum_{b}\pi_{\theta}(b)\log y_{b}-\lambda\sum_{b}\pi_{\theta}(b)\log\pi_{\theta}(b)
+$$
+Since our policy is fixed as we search, the last term is independent of $\mathbf{y}$, so the derivatives with respect to each $y_{b}$ are simply
+$$
+\nabla f(\mathbf{y})=\mathbf{q}+\lambda\frac{\boldsymbol{\pi_{\theta}}}{\mathbf{y}}
+$$
+where we again divide term-by-term.
+
+Putting the two together, we get
+$$
+\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\nabla f(\boldsymbol{\hat{\pi}})^{\top}\frac{\partial\boldsymbol{\hat{\pi}}}{\partial n_{a}}=\frac{1}{|\mathcal{A}|+N}\left(\mathbf{q}+\lambda\frac{\boldsymbol{\pi_{\theta}}}{\boldsymbol{\hat{\pi}}}\right)^{\top}\left(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}}\right)
+$$
+Taking the dot product with $\mathbf{e}_{a}$ gives the $a$-th entry of $\mathbf{q}$, and doing the same with $\boldsymbol{\hat{\pi}}$ gives $\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}+\lambda\sum_{b}\pi_{\theta}(b)=\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}+\lambda$, since policies are always probability distributions. Therefore, we have the solution
+$$
+\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\frac{1}{|\mathcal{A}|+N}\left[\left(q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right)-\left(\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}+\lambda\right)\right]
+$$
+
+We're left with interpreting what the maximizing action _actually does_. First, observe that the second bracket depends on the visit counts but _is the same for every action_, so we can subtract it without changing the optimal action. Likewise, the multiplier $\frac{1}{|\mathcal{A}|+N}$ is also the same for every action while also being positive, so we may also drop it without changing the result. This gives
+$$
+\arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\arg\max_{a}\left[q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right]
+$$
+Making the final assignment $\lambda=\lambda_{N}$ then recovers pUCT as promised.
+
+## Why use steepest ascent over discrete steps?
+
+Take a peek at what incrementing $n_{a}$ actually does:
+$$
+\boldsymbol{\hat{\pi}}_{\text{new}}=(1-\gamma)\,\boldsymbol{\hat{\pi}}+\gamma\,\mathbf{e}_{a},\qquad\gamma=\frac{1}{|\mathcal{A}|+N+1}
+$$
+This means that $\boldsymbol{\hat{\pi}}_{\text{new}}-\boldsymbol{\hat{\pi}}=\gamma(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}})$, and the discrete step in fact goes in the same direction as the derivative! 
+
+# What's Next: Extensions to MCTS
+
+Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to at least cover different regularizers for the optimization objective (going beyond KL-divergence), and planning in action spaces so large even MCTS ends up impractical. See you then!
