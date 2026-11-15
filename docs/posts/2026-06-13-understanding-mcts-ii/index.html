@@ -82,7 +82,7 @@ $$</p>
 <p>where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect <em>where we are right now</em>. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span> You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too! </span></p>
 <p>Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in</p>
 <p>$$
-\hat{\pi}(b)=\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}
+\frac{\partial\hat{\pi}(b)}{\partial n_{a}}=\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}
 $$</p>
 <p>the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ <em>somewhere</em>). Writing $\delta_{ab}$ for the "increment function" <sup class="aside-ref">7</sup><span class="aside-note"><span class="aside-num">7</span> Better known as the <em>Kronecker delta</em> </span> that equals $1$ if $b=a$ and $0$ if not, we get that</p>
 <p>$$
