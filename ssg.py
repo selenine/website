@@ -617,7 +617,7 @@ def post_row(p, num, href, newest=False):
     )
 
 
-def software_grid(projects, cols=2):
+def software_grid(projects):
     items = ""
     for proj in projects:
         name = proj.get("name", "")
@@ -629,7 +629,7 @@ def software_grid(projects, cols=2):
             f'<div class="sw-item"><p class="sw-name">{name_html}{lang_html}</p>'
             f'<p class="sw-desc">{proj.get("description", "")}</p></div>'
         )
-    return f'<div class="software-grid" style="--cols: {cols}">{items}</div>'
+    return f'<div class="software-grid">{items}</div>'
 
 
 # ── Post discovery ─────────────────────────────────────────────────────────────
@@ -733,7 +733,7 @@ def build_post(post, cfg, older=None, newer=None):
     if isinstance(author, list):
         author = ", ".join(a["name"] if isinstance(a, dict) else a for a in author)
     field = meta.get("field", "")
-    kind = str(meta.get("kind", "note")).strip()
+    kind = str(meta.get("kind", "research note")).strip()
     is_essay = kind.lower() == "essay"
 
     # ── header: label · title · subtitle · byline · lead figure
@@ -876,19 +876,19 @@ def build_index(posts, cfg):
     author = cfg.get("author") or cfg["title"]
     rev = datetime.date.today().strftime("%Y-%m")
 
-    main = f'<p class="kicker">{cfg["kicker"]} · rev. {rev}</p>'
-    main += f'<h1 class="home-name">{author}</h1>'
+    head = f'<p class="kicker">{cfg["kicker"]} · rev. {rev}</p>'
+    head += f'<h1 class="home-name">{author}</h1>'
     if cfg["role"]:
-        main += f'<p class="home-role">{cfg["role"]}</p>'
+        head += f'<p class="home-role">{cfg["role"]}</p>'
     if cfg["abstract"]:
-        main += abstract_block(cfg["abstract"])
+        head += abstract_block(cfg["abstract"])
     if cfg["now"]:
-        main += (
+        head += (
             '<section class="now" aria-label="Now"><p><b>Definition 1</b> (Now). '
             f"<i>{cfg['now']}</i></p></section>"
         )
 
-    sec = 0
+    main, sec = "", 0
     if posts:
         sec += 1
         rows = "".join(
@@ -910,11 +910,14 @@ def build_index(posts, cfg):
         main += (
             f'<section id="software" class="home-section">'
             f'<h2 class="section-head"><span class="secnum">{sec}</span>Software</h2>'
-            f"{software_grid(projects[:4], cols=2)}"
+            f"{software_grid(projects[:4])}"
             f"</section>"
         )
 
-    body = f'<div class="home">{main}</div>'
+    body = (
+        f'<div class="home split"><div class="split-head">{head}</div>'
+        f'<div class="split-body">{main}</div></div>'
+    )
     html = render_page(cfg["title"], body, cfg, root_rel="", page_id="index")
     (OUT_DIR / "index.html").write_text(html)
     print("  index → index.html")
@@ -934,7 +937,7 @@ def build_page(rmd_file, cfg, posts=None):
     heading = f'<h1 class="page-title">{title}</h1>'
 
     if meta.get("layout") == "projects":
-        body_html = heading + intro + software_grid(cfg.get("projects", []), cols=3)
+        head, main = heading + intro, software_grid(cfg.get("projects", []))
     elif meta.get("layout") == "blog":
         posts = posts or []
         fields = sorted(
@@ -965,13 +968,14 @@ def build_page(rmd_file, cfg, posts=None):
                 f'<h2 class="year-head" id="y{label}">{label}</h2>'
                 f'<ol class="post-rows">{rows}</ol></section>'
             )
-        body_html = heading + intro + filter_html + groups
+        head, main = heading + intro + filter_html, groups
     else:
-        body_html = heading + f'<div class="prose">{content_html}</div>'
+        head, main = heading, f'<div class="prose">{content_html}</div>'
 
     html = render_page(
         title,
-        f'<div class="page">{body_html}</div>',
+        f'<div class="page split"><div class="split-head">{head}</div>'
+        f'<div class="split-body">{main}</div></div>',
         cfg,
         root_rel="",
         math=math,
@@ -1086,7 +1090,7 @@ description: |
 author: ""
 date: {today}
 field: ""
-kind: note   # or: essay
+kind: research note   # or: essay
 # abstract: |
 #   What the post shows, in two sentences.
 # code: https://github.com/…
