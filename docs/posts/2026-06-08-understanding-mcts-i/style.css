@@ -7,8 +7,7 @@
 }
 
 /* move labels and legend */
-.fig-media svg .mv,
-.fig-media svg .lgd {
+.fig-media svg .mv {
   fill: var(--muted);
 }
 
@@ -30,13 +29,43 @@
   font-size: 12px;
 }
 
-/* legend and "(pruned)" notes in the serif: narrower than mono, so they fit
-   the positions the diagrams were laid out with */
-.fig-media svg .lgd,
+/* "(pruned)" notes in the serif: narrower than mono, so they fit the
+   positions the diagrams were laid out with */
 .fig-media svg .pl {
   font-family: var(--serif);
   font-size: 14px;
   font-style: italic;
+}
+
+/* Legends are an HTML row in a full-width foreignObject, so flexbox keeps
+   them centred whatever the font's widths. */
+.fig-media svg foreignObject {
+  overflow: visible;
+}
+
+.fig-media svg .legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 22px;
+  height: 100%;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.fig-media svg .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.fig-media svg .legend svg {
+  flex: none;
 }
 
 /* edges */

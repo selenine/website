@@ -44,6 +44,5 @@
   <text class="tag" x="112" y="402" text-anchor="end" dominant-baseline="central">dxc6</text>
   <text class="tag" x="166" y="402" text-anchor="start" dominant-baseline="central">bxc6</text>
 
-  <circle class="nodenew" cx="334" cy="480" r="7"></circle>
-  <text class="lgd" x="346" y="480" dominant-baseline="central">new child (all moves expanded)</text>
+  <foreignObject x="0" y="466" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="16" height="16" viewBox="0 0 16 16"><circle class="nodenew" cx="8" cy="8" r="7"></circle></svg>new child (all moves expanded)</span></div></foreignObject>
 </svg>

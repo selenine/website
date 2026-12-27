@@ -1,0 +1,62 @@
+---
+title: "Parallelizing MCTS with Particles"
+description: |
+  Making tree-search embarrassingly parallel (almost)
+author: "selena"
+date: 2026-11-15
+draft: true
+field: ml
+---
+
+We've so far covered the intuition and formalism behind Monte Carlo tree search, a search algorithm that's proven highly efficient in computer game playing. This time, we'll go through parallelizing MCTS through the use of particles, which you can think of as independent little "threads" each searching the tree. Despite MCTS ostensibly being a sequential algorithm, we will show that any given thread does not depend on any of the others!
+
+# Background
+
+## The Gumbel-Max Trick
+
+Recall that a _policy_ $\pi_{\theta}$ is a function $\mathcal{A}\times\mathcal{S}\to\Delta^{|\mathcal{A}|}$ that spits out a probability for each action-state pair, where $\mathcal{A, S}$ are the action and state-spaces respectively, and $\Delta^{|\mathcal{A}|}$ is the set of all probability distributions over $|\mathcal{A}|$ variables. Suppose that $\pi_{\theta}$ is derived from a neural network $f_{\theta}$, so that $\pi_{\theta}=\sigma\circ f_{\theta}$, where $\sigma$ is usually the _softmax_
+$$
+\operatorname{softmax}(z, \tau)=\left(\frac{\exp(z_{i}/\tau)}{\sum_{i=1}^{N}\exp(z_{i}/\tau)}\right)
+$$
+The effect of softmax can be seen by manipulating $\tau$: $\operatorname{softmax}(z,\tau)=(1/N)$ as $\tau\to\infty$ and $\operatorname{softmax}(x,\tau)=\mathbb{I}(i=\arg\max_{i}z_{i})$ as $\tau\to 0$
+
+To proceed, define the __standard Gumbel distribution__ over one variable as
+$$
+\operatorname{Gumbel}(0,1)(z)=\exp(-(z+e^{-z}))
+$$
+The result, then, is the statement that for $g_{1},\ldots,g_{n}\overset{\text{iid}}{\sim}\operatorname{Gumbel}(0,1)$ we have
+$$
+\arg\max_{i}(z_{i}+g_{i})\sim\operatorname{softmax}(z,1)
+$$
+By choosing the top-$k$ noisy $x_{j}$ _without replacement_, we then obtain a sequence of actions each sampled according to $\operatorname{softmax}(x,1)$. That's literally it!
+
+:::details Proof
+The proof uses two easy facts (proof omitted): if $f$ and $F$ are the PDF and CDF of a standard Gumbel variable $g$ respectively, and $x_{j}=z_{j}+g_{j}$, we have
+$$
+\begin{gather*}
+\mathbb{P}(x_{j}\lt x)=F(x-z_{j})=\exp(-e^{z_{j}}e^{-x}) \\
+p_{x_{j}}(x)=f(x-z_{j})=e^{z_{j}}e^{-x}\exp(-e^{z_{j}}e^{-x})
+\end{gather*}
+$$
+Now choose some index $i$, and note that action $i$ is selected if and only if $x_{i}=x$ for some $x$ and $x_{j}\lt x$ for all $j\neq i$, so the probability of selecting this action overall is the integral
+$$
+\mathbb{P}(\text{choosing }{i})=\int_{-\infty}^{\infty}p_{x_{i}}(x)\prod_{j\neq i}\mathbb{P}(x_{j}\lt x)dx
+$$
+Using our facts from above, we get
+$$
+=\int_{-\infty}^{\infty}e^{z_{i}}e^{-x}\exp(-e^{z_{i}}e^{-x})\prod_{j\neq i}\exp(-e^{z_{j}}e^{-x})dx
+$$
+We may merge the exponential over action $i$ into the product and the product itself to get
+$$
+=e^{z_{i}}\int_{-\infty}^{\infty}e^{-x}\exp(-Ze^{-x})dx
+$$
+where $Z=\sum_{j=1}^{n}e^{z_{j}}$. Writing $t=e^{-x}$, so that $dt=-e^{-x}dx$ then yields
+$$
+=e^{z_{i}}\int_{0}^{\infty}e^{-Zt}dt=\frac{e^{z_{i}}}{Z}=\frac{e^{z_{i}}}{\sum_{j=1}^{n}e^{z_{j}}}
+$$
+as required. Since the normalizing constant $Z$ is only present inside the integral, it is never explicitly computed by the sampler.
+:::
+
+## Sequential Monte Carlo
+
+Suppose you have two policies: a __proposal policy__ $\pi_{\theta}$ and a __target policy__ $\pi'$, where $\pi'$

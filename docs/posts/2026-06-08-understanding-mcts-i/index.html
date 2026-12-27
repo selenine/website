@@ -1,30 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Exploring Monte Carlo Tree Search — selenography</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="style.css">
-  <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]]},options:{skipHtmlTags:["script","noscript","style","textarea","pre"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
-  <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-  <script>window.__ROOT_REL__ = "../../";</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Exploring Monte Carlo Tree Search — selenography</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="style.css">
+    <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],tags:"ams"},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script>(function () {try {var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t);} catch (e) { } })();</script>
+    <script>window.__ROOT_REL__ = "../../";</script>
 </head>
+
 <body data-page="post">
-  <div class="frame">
-    <header class="site-header">
-      <a class="site-name" href="../../index.html">selenography</a>
-      <nav class="site-nav" aria-label="Site"><a href="../../blog.html">writing</a><a href="../../projects.html">software</a><a href="../../about.html">about</a></nav>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>
-      </button>
-    </header>
-    <main>
-      <article class="post"><header class="post-header"><p class="post-label">Machine learning · Research note</p><h1 class="post-title">Exploring Monte Carlo Tree Search</h1><p class="post-subtitle">What do you do when there are too many possibilities?
-</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="mono">2026-06-08 · 11 min</dd></div><div><dt>Code</dt><dd class="mono"><a class="code-link" href="index.Rmd">index.Rmd<svg class="ext-arrow" aria-hidden="true" width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8L8 2M3.5 2H8V6.5"/></svg></a></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
+    <div class="frame">
+        <header class="site-header">
+            <a class="site-name" href="../../index.html">selenography</a>
+            <nav class="site-nav" aria-label="Site"><a href="../../blog.html">writing</a><a href="../../projects.html">software</a><a href="../../about.html">about</a></nav>
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6">
+                    <circle cx="12" cy="12" r="8"></circle>
+                    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path>
+                </svg>
+            </button>
+        </header>
+        <main>
+            <article class="post"><header class="post-header"><p class="post-label">ML · Research note</p><h1 class="post-title">Exploring Monte Carlo Tree Search</h1><p class="post-subtitle">What do you do when there are too many possibilities?
+</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="num">2026-06-08 · 10 min</dd></div><div><dt>Source</dt><dd><a class="code-link" href="index.Rmd">index.Rmd</a> · <button type="button" class="print-link">PDF</button></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
 <ul>
 <li><a href="#when-the-action-space-is-too-big"><span class="secnum">1</span>When the Action Space is Too Big</a></li>
 <li><a href="#building-the-tree-step-by-step"><span class="secnum">2</span>Building the Tree Step-by-Step</a><ul>
@@ -106,14 +114,9 @@
   <text class="mvx" x="552" y="306" text-anchor="end" dominant-baseline="central">d3</text>
   <text class="mvx" x="608" y="306" text-anchor="start" dominant-baseline="central">Ng5</text>
 
-  <line class="edgep" x1="168" y1="394" x2="194" y2="394"></line>
-  <text class="lgd" x="200" y="394" text-anchor="start" dominant-baseline="central">principal variation</text>
-  <line class="edgex" x1="336" y1="394" x2="362" y2="394"></line>
-  <text class="lgd" x="368" y="394" text-anchor="start" dominant-baseline="central">pruned</text>
-  <line class="edge" x1="430" y1="394" x2="456" y2="394"></line>
-  <text class="lgd" x="462" y="394" text-anchor="start" dominant-baseline="central">searched</text>
-</svg></div><figcaption>Searching after 1. e4 e5 2. Nf3 Nc6 with alpha-beta</figcaption></figure>
-<p>Enter Go: unlike chess, which has about 30 or so moves each position, Go has about 250, so even a list of all the possible continuations becomes computationally infeasible to store. <sup class="aside-ref">1</sup><span class="aside-note"><span class="aside-num">1</span> Formally, we'd say that the <em>branching factor</em> is too high </span> If you can't list the moves, you can't try them; and if you can't try them, alpha-beta can't be sure that they're suboptimal to prune. We need to do something different.</p>
+  <foreignObject x="0" y="380" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgep" x1="1" y1="7" x2="26" y2="7"></line></svg>principal variation</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgex" x1="1" y1="7" x2="26" y2="7"></line></svg>pruned</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edge" x1="1" y1="7" x2="26" y2="7"></line></svg>searched</span></div></foreignObject>
+</svg></div><figcaption><b>Figure 1.</b> Searching after 1. e4 e5 2. Nf3 Nc6 with alpha-beta</figcaption></figure>
+<p>Enter Go: unlike chess, which has about 30 or so moves each position, Go has about 250, so even a list of all the possible continuations becomes computationally infeasible to store. <sup class="aside-ref">1</sup><span class="aside-note"><span class="aside-num">1</span>Formally, we'd say that the <em>branching factor</em> is too high</span> If you can't list the moves, you can't try them; and if you can't try them, alpha-beta can't be sure that they're suboptimal to prune. We need to do something different.</p>
 <h1 id="building-the-tree-step-by-step" class="sec-1"><span class="secnum">2</span>Building the Tree Step-by-Step</h1>
 <p>You may have noticed a central tension in alpha-beta: we enumerate moves so that we can try them, and then immediately discard them when we find out that they're bad. What if we could somehow avoid considering those bad moves to begin with? The problem is that alpha-beta is "blind": it doesn't know that a move is bad until it's tried it, unlike a great human player, who can instinctively tell what moves are promising. What we need is some search strategy (in jargon, a <em>policy</em>) that assigns scores to moves <em>a priori</em>, and then tries out moves accordingly (neglecting moves that are too poor to even consider). Instead of pruning the giant tree of all possible continuations, we can <em>grow</em> the tree by iteratively picking new moves, evaluating the resulting positions, and using those evaluations to update what the best moves are. This process is all there is to MCTS.</p>
 <h2 id="stage-1-selection" class="sec-2"><span class="secnum">2.1</span>Stage 1: Selection</h2>
@@ -167,14 +170,11 @@
   <text class="mv" x="448" y="306" text-anchor="start" dominant-baseline="central">O-O</text>
   <text class="tag" x="140" y="386" text-anchor="middle" dominant-baseline="central">leaf</text>
 
-  <line class="edgep" x1="230" y1="400" x2="258" y2="400" marker-end="url(#sel)"></line>
-  <text class="lgd" x="266" y="400" dominant-baseline="central">selected path</text>
-  <circle class="leaf" cx="406" cy="400" r="7"></circle>
-  <text class="lgd" x="418" y="400" dominant-baseline="central">leaf to expand</text>
-</svg></div><figcaption>The selection phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
-<p>Notice how the tree is <em>asymmetric</em>: since we choose the search the moves we want, some lines get searched deeper than others. In particular, we haven't searched the lines that were pruned! <sup class="aside-ref">2</sup><span class="aside-note"><span class="aside-num">2</span> Technically, this assumes our policy tracks the alpha-beta search exactly, but it's a good intuition in practice </span></p>
+  <foreignObject x="0" y="386" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgep" x1="1" y1="7" x2="26" y2="7" marker-end="url(#sel)"></line></svg>selected path</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="16" height="16" viewBox="0 0 16 16"><circle class="leaf" cx="8" cy="8" r="7"></circle></svg>leaf to expand</span></div></foreignObject>
+</svg></div><figcaption><b>Figure 2.</b> The selection phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
+<p>Notice how the tree is <em>asymmetric</em>: since we choose the search the moves we want, some lines get searched deeper than others. In particular, we haven't searched the lines that were pruned! <sup class="aside-ref">2</sup><span class="aside-note"><span class="aside-num">2</span>Technically, this assumes our policy tracks the alpha-beta search exactly, but it's a good intuition in practice</span></p>
 <h2 id="stage-2-expansion" class="sec-2"><span class="secnum">2.2</span>Stage 2: Expansion</h2>
-<p>Once we've picked a leaf node, the natural next step is to consider the moves we can play from it. This step is known as <em>expansion</em>: for the chosen leaf node, we expand the tree by adding nodes for all the continuations one move deeper. <sup class="aside-ref">3</sup><span class="aside-note"><span class="aside-num">3</span> Older versions of MCTS, based on the algorithm UCB1, only expand one node at a time </span></p>
+<p>Once we've picked a leaf node, the natural next step is to consider the moves we can play from it. This step is known as <em>expansion</em>: for the chosen leaf node, we expand the tree by adding nodes for all the continuations one move deeper. <sup class="aside-ref">3</sup><span class="aside-note"><span class="aside-num">3</span>Older versions of MCTS, based on the algorithm UCB1, only expand one node at a time</span></p>
 <figure><div class="fig-media"><svg width="680" height="500" viewBox="0 0 680 500" xmlns="http://www.w3.org/2000/svg" role="img" data-themed="true">
   <title>MCTS stage 2 — Expansion</title>
   <desc>The selected leaf Bxc6 is expanded into all of its children — the two recaptures dxc6 and bxc6 — drawn as fresh dashed nodes. Each new edge carries a symbolic prior p supplied by the policy head.</desc>
@@ -221,12 +221,11 @@
   <text class="tag" x="112" y="402" text-anchor="end" dominant-baseline="central">dxc6</text>
   <text class="tag" x="166" y="402" text-anchor="start" dominant-baseline="central">bxc6</text>
 
-  <circle class="nodenew" cx="334" cy="480" r="7"></circle>
-  <text class="lgd" x="346" y="480" dominant-baseline="central">new child (all moves expanded)</text>
-</svg></div><figcaption>The expansion phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
+  <foreignObject x="0" y="466" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="16" height="16" viewBox="0 0 16 16"><circle class="nodenew" cx="8" cy="8" r="7"></circle></svg>new child (all moves expanded)</span></div></foreignObject>
+</svg></div><figcaption><b>Figure 3.</b> The expansion phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
 <p>Note that in some implementations, we might only expand after having visited the node enough times! In this case, we jump straight to the next step</p>
 <h2 id="stage-3-simulation" class="sec-2"><span class="secnum">2.3</span>Stage 3: Simulation</h2>
-<p>From our newly expanded leaf node (not it's children!), we then <em>simulate</em> the outcome of the game by playing random moves until the end (explaining the name Monte Carlo), or, as is more common these days, substitute the simulation with a neural network that approximates the end result directly. <sup class="aside-ref">4</sup><span class="aside-note"><span class="aside-num">4</span> The original version of AlphaGo used a tunable mix of both these approaches, but this was later dropped in favor of deep learning </span>. When we do this, our leaf node gets assigned a value (the node value from earlier) representing the expected utility from playing it, which is then stored for future reuse.</p>
+<p>From our newly expanded leaf node (not it's children!), we then <em>simulate</em> the outcome of the game by playing random moves until the end (explaining the name Monte Carlo), or, as is more common these days, substitute the simulation with a neural network that approximates the end result directly. <sup class="aside-ref">4</sup><span class="aside-note"><span class="aside-num">4</span>The original version of AlphaGo used a tunable mix of both these approaches, but this was later dropped in favor of deep learning</span>. When we do this, our leaf node gets assigned a value (the node value from earlier) representing the expected utility from playing it, which is then stored for future reuse.</p>
 <figure><div class="fig-media"><svg width="680" height="500" viewBox="0 0 680 500" xmlns="http://www.w3.org/2000/svg" role="img" data-themed="true">
   <title>MCTS stage 3 — Evaluation</title>
   <desc>Instead of a rollout, the network fθ scores the just-expanded leaf Bxc6 directly. A small network glyph emits an arrow to the leaf, and a symbolic value meter v sits beside it — no numbers, no simulation playout.</desc>
@@ -289,14 +288,10 @@
   <rect class="meterf" x="158" y="336" width="20" height="7" rx="2"></rect>
   <text class="tag" x="196" y="339" text-anchor="start" dominant-baseline="central">v</text>
 
-  <rect class="net" x="28" y="471" width="18" height="14" rx="3"></rect>
-  <text class="lgd" x="54" y="480" dominant-baseline="central">value net fθ</text>
-  <rect class="meter" x="210" y="476" width="30" height="7"></rect>
-  <rect class="meterf" x="210" y="476" width="18" height="7"></rect>
-  <text class="lgd" x="248" y="480" dominant-baseline="central">leaf value v (no simulation)</text>
-</svg></div><figcaption>The simulation phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
+  <foreignObject x="0" y="466" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="18" height="14" viewBox="0 0 18 14"><rect class="net" x="0.5" y="0.5" width="17" height="13" rx="3"></rect></svg>value net fθ</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="30" height="7" viewBox="0 0 30 7"><rect class="meter" width="30" height="7"></rect><rect class="meterf" width="18" height="7"></rect></svg>leaf value v (no simulation)</span></div></foreignObject>
+</svg></div><figcaption><b>Figure 4.</b> The simulation phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
 <h2 id="stage-4-backpropagation" class="sec-2"><span class="secnum">2.4</span>Stage 4: Backpropagation</h2>
-<p>Once we have our node value, we then recursively use it to update the values of all the nodes in the path we took. Specifically, we add our node value to the node values of the previous nodes, and increment their visit counts by one (allowing us to compute the average value when needed). </p>
+<p>Once we have our node value, we then recursively use it to update the values of all the nodes in the path we took. Specifically, we add our node value to the node values of the previous nodes, and increment their visit counts by one (allowing us to compute the average value when needed).</p>
 <figure><div class="fig-media"><svg width="680" height="500" viewBox="0 0 680 500" xmlns="http://www.w3.org/2000/svg" role="img" data-themed="true">
   <title>MCTS stage 4 — Backup</title>
   <desc>The leaf value v is propagated up the selection path. Upward arrows run from Bxc6 through a6 and Bb5 to the root, and each visited node carries a pulse ring indicating its visit count N and mean value Q have been updated.</desc>
@@ -352,36 +347,33 @@
   <text class="tag" x="166" y="402" text-anchor="start" dominant-baseline="central">bxc6</text>
   <text class="tag" x="160" y="344" text-anchor="start" dominant-baseline="central">v</text>
 
-  <line class="edgeback" x1="30" y1="480" x2="58" y2="480" marker-end="url(#bak)"></line>
-  <text class="lgd" x="66" y="480" dominant-baseline="central">value backed up</text>
-  <circle class="ring" cx="216" cy="480" r="8"></circle>
-  <text class="lgd" x="230" y="480" dominant-baseline="central">N, Q updated</text>
-</svg></div><figcaption>The backpropagation phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
+  <foreignObject x="0" y="466" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgeback" x1="1" y1="7" x2="26" y2="7" marker-end="url(#bak)"></line></svg>value backed up</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="18" height="18" viewBox="0 0 18 18"><circle class="ring" cx="9" cy="9" r="8"></circle></svg>N, Q updated</span></div></foreignObject>
+</svg></div><figcaption><b>Figure 5.</b> The backpropagation phase after 1. e4 e5 2. Nf3 Nc6</figcaption></figure>
 <p>Congrats! You've successfully completed one iteration of Monte Carlo tree search!</p>
 <h1 id="formalizing-the-algorithm" class="sec-1"><span class="secnum">3</span>Formalizing the Algorithm</h1>
 <h2 id="setup-and-notation" class="sec-2"><span class="secnum">3.1</span>Setup and Notation</h2>
-<p>When formalizing any bit of code, it's always good practice to give names to what we're working with. Given any node, call it $s$ (for <em>state</em>), and possible move, call it $a$ (for <em>action</em>), let's say that </p>
+<p>When formalizing any bit of code, it's always good practice to give names to what we're working with. Given any node, call it $s$ (for <em>state</em>), and possible move, call it $a$ (for <em>action</em>), let's say that</p>
 <ul>
 <li>the initial estimate for how good $a$ is at $s$ is called $P(s,a)$,</li>
 <li>the number of times we've tried $a$ at $s$ is called $N(s,a)$,</li>
 <li>the running total of accumulated utilities is called $W(s,a)$, and</li>
 <li>the average utility, computed from the previous two quantities, is called $Q(s,a)$</li>
 </ul>
-<p>Notice how these values map cleanly onto the values I've introduced earlier: the node value <em>is</em> $Q(s,a)$, the visit count <em>is</em> $N(s,a)$, and the policy value <em>is</em> $P(s,a)$ <sup class="aside-ref">5</sup><span class="aside-note"><span class="aside-num">5</span> As I've indicated it, the value $Q(s,a)$ really should be called the <em>edge value</em>, but since each node only has one edge going into it, we can safely store edge values in the nodes </span></p>
+<p>Notice how these values map cleanly onto the values I've introduced earlier: the node value <em>is</em> $Q(s,a)$, the visit count <em>is</em> $N(s,a)$, and the policy value <em>is</em> $P(s,a)$ <sup class="aside-ref">5</sup><span class="aside-note"><span class="aside-num">5</span>As I've indicated it, the value $Q(s,a)$ really should be called the <em>edge value</em>, but since each node only has one edge going into it, we can safely store edge values in the nodes</span></p>
 <h2 id="selection-with-puct" class="sec-2"><span class="secnum">3.2</span>Selection with pUCT</h2>
 <p>All that's left is to describe the formula we use to actually select nodes to traverse. Properly, it's this behemoth</p>
 <p>$$
 a^{*}=\arg\max_{a}\left[Q(s,a)+c_{\text{pUCT}}\cdot P(s,a)\cdot\frac{\sqrt{\sum_{b}{N(s,b)}}}{1+N(s,a)}\right]
 $$</p>
-<p>so let's break it down step by step. The expression in the brackets consists of two terms: $Q(s,a)$, which corresponds to the expected utility of making this move, and the giant term involving $P(s,a)$, which corresponds to our initial assessment. Let's say (unrealistically) that $P$ is always zero, so we are just selecting the move with the highest $Q$. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span> Technically, this is impossible, as we require $P$ to be a probability distribution </span>. This corresponds to the reinforcement learning idea of <em>exploitation</em>: picking the best move of the ones we've already seen. Now let's suppose $Q$ was always zero, so that we're maximizing the term on the right. This is the prior assessment of a move, <em>weighted</em> by a factor inversely proportional to the fraction of visits spent on it (corresponding to the idea of <em>exploration</em>).</p>
-<p>But let's look at this factor in more detail, since it can seem rather arbitrary. Our visit fraction is simply $\frac{N(s,a)}{\sum_{b}N(s,b)}$, so inverting it gives $\frac{\sum_{b}N(s,b)}{N(s,a)}$. But there's a problem: what if we've never taken action $a$? This would lead to a division by zero, so it's common practice in machine learning to add a small constant $\epsilon$ to the denominator for numerical stability, say $1\cdot 10^{-8}$. However, dividing by this would still give an unreasonably large number, and we'd like our quantities to remain sensible! Instead, we can view the expansion <em>into</em> a node (from stage 2) as a visit, even as we've never actually walked down that path! <sup class="aside-ref">7</sup><span class="aside-note"><span class="aside-num">7</span> The astute reader might be wondering why we don't do this for the numerator. Truth is, this formula was largely arrived at empirically, and there isn't a simple first-principles explanation for it </span></p>
-<p>That leaves the puzzle of the square root. For that, let's suppose we didn't have a square root. In that case, as we kept searching, our inverse visit fraction would approach some constant, as the computer figures out the optimial visit fractions for each node. But if we search for longer (that is, both $N(s,a)$ and $\sum_{b}N(s,b)$ are higher), we can be more confident in our (empirical) values for $Q$, so it makes more sense to rely on them instead, and just pick the move that maximizes that. <sup class="aside-ref">8</sup><span class="aside-note"><span class="aside-num">8</span> This is an instance of the famous <em>exploration-exploitation tradeoff</em> in reinforcement learning </span>. By taking the square root, we cause this fraction to decay to zero, causing the greater emphasis on $Q$ just as we'd like. $c_{\text{pUCT}}$ is just a constant used to control the transition.</p>
+<p>so let's break it down step by step. The expression in the brackets consists of two terms: $Q(s,a)$, which corresponds to the expected utility of making this move, and the giant term involving $P(s,a)$, which corresponds to our initial assessment. Let's say (unrealistically) that $P$ is always zero, so we are just selecting the move with the highest $Q$. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span>Technically, this is impossible, as we require $P$ to be a probability distribution</span>. This corresponds to the reinforcement learning idea of <em>exploitation</em>: picking the best move of the ones we've already seen. Now let's suppose $Q$ was always zero, so that we're maximizing the term on the right. This is the prior assessment of a move, <em>weighted</em> by a factor inversely proportional to the fraction of visits spent on it (corresponding to the idea of <em>exploration</em>).</p>
+<p>But let's look at this factor in more detail, since it can seem rather arbitrary. Our visit fraction is simply $\frac{N(s,a)}{\sum_{b}N(s,b)}$, so inverting it gives $\frac{\sum_{b}N(s,b)}{N(s,a)}$. But there's a problem: what if we've never taken action $a$? This would lead to a division by zero, so it's common practice in machine learning to add a small constant $\epsilon$ to the denominator for numerical stability, say $1\cdot 10^{-8}$. However, dividing by this would still give an unreasonably large number, and we'd like our quantities to remain sensible! Instead, we can view the expansion <em>into</em> a node (from stage 2) as a visit, even as we've never actually walked down that path! <sup class="aside-ref">7</sup><span class="aside-note"><span class="aside-num">7</span>The astute reader might be wondering why we don't do this for the numerator. Truth is, this formula was largely arrived at empirically, and there isn't a simple first-principles explanation for it</span></p>
+<p>That leaves the puzzle of the square root. For that, let's suppose we didn't have a square root. In that case, as we kept searching, our inverse visit fraction would approach some constant, as the computer figures out the optimial visit fractions for each node. But if we search for longer (that is, both $N(s,a)$ and $\sum_{b}N(s,b)$ are higher), we can be more confident in our (empirical) values for $Q$, so it makes more sense to rely on them instead, and just pick the move that maximizes that. <sup class="aside-ref">8</sup><span class="aside-note"><span class="aside-num">8</span>This is an instance of the famous <em>exploration-exploitation tradeoff</em> in reinforcement learning</span>. By taking the square root, we cause this fraction to decay to zero, causing the greater emphasis on $Q$ just as we'd like. $c_{\text{pUCT}}$ is just a constant used to control the transition.</p>
 <h1 id="training-the-networks" class="sec-1"><span class="secnum">4</span>Training the Networks</h1>
 <p>I mentioned that it's common to swap out the random simulation for a neural network, so all that's left is training it. Let's call our network $f_{\theta}$: it takes in a state $s$ and returns two things: a node value estimate $v$ and policy scores $\mathbf{p}$ (represented as a vector over all moves). Tuning the value estimate is easy: we simply regress it against the game result $z$ via mean squared error:</p>
 <p>$$
 \mathcal{L}_{\text{value}}=(z-v)^{2}
 $$</p>
-<p>where we set $z=1$ for a win, $-1$ for a loss, and $0$ for a draw. But what about the policy? For that, observe that the visit counts $N$ are a product of both the raw policy $P$ and the empirical values $Q$, and so give us a <em>better</em> picture of the moves that are actually worth looking at. After all, the most visited moves are the ones pUCT found most promising, and pUCT is inherently more than just $P$. Therefore, we can train the policy against the (normalized) visit counts $\boldsymbol{\pi}$ via the standard cross-entopy loss <sup class="aside-ref">9</sup><span class="aside-note"><span class="aside-num">9</span> Actions are discrete, so MSE is not appropriate here </span>:</p>
+<p>where we set $z=1$ for a win, $-1$ for a loss, and $0$ for a draw. But what about the policy? For that, observe that the visit counts $N$ are a product of both the raw policy $P$ and the empirical values $Q$, and so give us a <em>better</em> picture of the moves that are actually worth looking at. After all, the most visited moves are the ones pUCT found most promising, and pUCT is inherently more than just $P$. Therefore, we can train the policy against the (normalized) visit counts $\boldsymbol{\pi}$ via the standard cross-entopy loss <sup class="aside-ref">9</sup><span class="aside-note"><span class="aside-num">9</span>Actions are discrete, so MSE is not appropriate here</span>:</p>
 <p>$$
 \mathcal{L}_{\text{policy}}=-\boldsymbol{\pi}^{\top}\log\mathbf{p}
 $$</p>
@@ -390,20 +382,23 @@ $$</p>
 \mathcal{L}=(z-v)^{2}-\boldsymbol{\pi}^{\top}\log\mathbf{p}+c\left\|\theta\right\|^{2}
 $$</p>
 <h1 id="looking-ahead-formalism-and-extensions" class="sec-1"><span class="secnum">5</span>Looking Ahead: Formalism and Extensions</h1>
-<p>As it stands, our investigation is still a bit unsatisfying. I've explained the pUCT formula to you, but I haven't convincingly told you <em>why</em> we pick this formula over anything else. Sure, the discovery may have been empirical, but hasn't there been any theory that followed? In fact, there has! And while it's much more technical, it's deeply satisfying, and will be the subject of my sequel post. Thanks for reading!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2025-07-14-dpbusd-explained/index.html"><span class="post-nav-label">← Previous</span>dpbusd, explained</a><a class="post-nav-newer" href="../2026-06-13-understanding-mcts-ii/index.html"><span class="post-nav-label">Next →</span>MCTS From First Principles</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">§ contents</button>
-    </main>
-    <footer class="site-footer">
-      <span>&copy; 2026 selena</span>
-      <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
-    </footer>
-  </div>
-  <div id="search-overlay" class="search-overlay" hidden>
-    <div class="search-panel" role="dialog" aria-label="Search">
-      <input id="search-input" type="text" placeholder="search posts, projects…" autocomplete="off" aria-label="Search posts and projects">
-      <div id="search-results" class="search-results"></div>
+<p>As it stands, our investigation is still a bit unsatisfying. I've explained the pUCT formula to you, but I haven't convincingly told you <em>why</em> we pick this formula over anything else. Sure, the discovery may have been empirical, but hasn't there been any theory that followed? In fact, there has! And while it's much more technical, it's deeply satisfying, and will be the subject of my sequel post. Thanks for reading!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2025-07-14-dpbusd-explained/index.html"><span class="post-nav-label">← Previous</span>dpbusd, explained</a><a class="post-nav-newer" href="../2026-06-13-understanding-mcts-ii/index.html"><span class="post-nav-label">Next →</span>MCTS From First Principles</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">contents</button>
+        </main>
+        <footer class="site-footer">
+            <span>&copy; 2026 selena</span>
+            <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
+        </footer>
     </div>
-  </div>
-  <script src="../../search-index.js"></script>
-  <script src="../../main.js"></script>
+    <div id="search-overlay" class="search-overlay" hidden>
+        <div class="search-panel" role="dialog" aria-label="Search">
+            <input id="search-input" type="text" placeholder="search posts, notes, reading, software…"
+                autocomplete="off" aria-label="Search the site">
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
+    <script src="../../search-index.js"></script>
+    <script src="../../glossary-index.js"></script>
+    <script src="../../main.js"></script>
 </body>
+
 </html>

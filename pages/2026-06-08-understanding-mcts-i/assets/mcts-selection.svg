@@ -41,8 +41,5 @@
   <text class="mv" x="448" y="306" text-anchor="start" dominant-baseline="central">O-O</text>
   <text class="tag" x="140" y="386" text-anchor="middle" dominant-baseline="central">leaf</text>
 
-  <line class="edgep" x1="230" y1="400" x2="258" y2="400" marker-end="url(#sel)"></line>
-  <text class="lgd" x="266" y="400" dominant-baseline="central">selected path</text>
-  <circle class="leaf" cx="406" cy="400" r="7"></circle>
-  <text class="lgd" x="418" y="400" dominant-baseline="central">leaf to expand</text>
+  <foreignObject x="0" y="386" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgep" x1="1" y1="7" x2="26" y2="7" marker-end="url(#sel)"></line></svg>selected path</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="16" height="16" viewBox="0 0 16 16"><circle class="leaf" cx="8" cy="8" r="7"></circle></svg>leaf to expand</span></div></foreignObject>
 </svg>

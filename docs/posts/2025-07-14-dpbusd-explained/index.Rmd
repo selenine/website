@@ -5,7 +5,7 @@ description: |
 author:
   - name: selena
 date: July 14, 2025
-field: machine learning
+field: ml
 output:
   distill::distill_article:
     anchor_sections: false
@@ -60,7 +60,7 @@ At this point, all that's left is to translate our ideas into code. Specifically
 
 ```cpp
 // x is assumed to be of type uint8_t[4], std::bitcast reads all of it as one uint32_t
-__m512i inputs = _mm512_set1_epi32(std::bitcast<std::uint32_t>(x)); 
+__m512i inputs = _mm512_set1_epi32(std::bitcast<std::uint32_t>(x));
 __m512i weights = _mm512_loadu_si512(reinterpret_cast<const __m512i*>(&w));
 
 // Set first argument to zero since we aren't accumulating anything
@@ -79,7 +79,7 @@ Of course, to actually implement this algorithm, we need to make sure the matrix
 
 ## AVX2 Considerations
 
-Lastly, its worth noting that VNNI is typically only supported by the latest generation of AVX-512 capable CPUs. If you're on AVX-2, simply make the following replacement 
+Lastly, its worth noting that VNNI is typically only supported by the latest generation of AVX-512 capable CPUs. If you're on AVX-2, simply make the following replacement
 ```cpp
 // FROM
 outputs = _mm256_dpbusd_epi32(outputs, inputs, weights); // 256-bit since AVX-2 doesn't have 512-bit registers

@@ -58,10 +58,5 @@
   <text class="mvx" x="552" y="306" text-anchor="end" dominant-baseline="central">d3</text>
   <text class="mvx" x="608" y="306" text-anchor="start" dominant-baseline="central">Ng5</text>
 
-  <line class="edgep" x1="168" y1="394" x2="194" y2="394"></line>
-  <text class="lgd" x="200" y="394" text-anchor="start" dominant-baseline="central">principal variation</text>
-  <line class="edgex" x1="336" y1="394" x2="362" y2="394"></line>
-  <text class="lgd" x="368" y="394" text-anchor="start" dominant-baseline="central">pruned</text>
-  <line class="edge" x1="430" y1="394" x2="456" y2="394"></line>
-  <text class="lgd" x="462" y="394" text-anchor="start" dominant-baseline="central">searched</text>
+  <foreignObject x="0" y="380" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgep" x1="1" y1="7" x2="26" y2="7"></line></svg>principal variation</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgex" x1="1" y1="7" x2="26" y2="7"></line></svg>pruned</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edge" x1="1" y1="7" x2="26" y2="7"></line></svg>searched</span></div></foreignObject>
 </svg>

@@ -1,30 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>dpbusd, explained — selenography</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="style.css">
-  <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]]},options:{skipHtmlTags:["script","noscript","style","textarea","pre"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
-  <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-  <script>window.__ROOT_REL__ = "../../";</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>dpbusd, explained — selenography</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="style.css">
+    <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],tags:"ams"},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script>(function () {try {var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t);} catch (e) { } })();</script>
+    <script>window.__ROOT_REL__ = "../../";</script>
 </head>
+
 <body data-page="post">
-  <div class="frame">
-    <header class="site-header">
-      <a class="site-name" href="../../index.html">selenography</a>
-      <nav class="site-nav" aria-label="Site"><a href="../../blog.html">writing</a><a href="../../projects.html">software</a><a href="../../about.html">about</a></nav>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>
-      </button>
-    </header>
-    <main>
-      <article class="post"><header class="post-header"><p class="post-label">Machine learning · Research note</p><h1 class="post-title">dpbusd, explained</h1><p class="post-subtitle">Demystifying multi-layer inference.
-</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="mono">2025-07-14 · 7 min</dd></div><div><dt>Code</dt><dd class="mono"><a class="code-link" href="index.Rmd">index.Rmd<svg class="ext-arrow" aria-hidden="true" width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8L8 2M3.5 2H8V6.5"/></svg></a></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
+    <div class="frame">
+        <header class="site-header">
+            <a class="site-name" href="../../index.html">selenography</a>
+            <nav class="site-nav" aria-label="Site"><a href="../../blog.html">writing</a><a href="../../projects.html">software</a><a href="../../about.html">about</a></nav>
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6">
+                    <circle cx="12" cy="12" r="8"></circle>
+                    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path>
+                </svg>
+            </button>
+        </header>
+        <main>
+            <article class="post"><header class="post-header"><p class="post-label">ML · Research note</p><h1 class="post-title">dpbusd, explained</h1><p class="post-subtitle">Demystifying multi-layer inference.
+</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="num">2025-07-14 · 7 min</dd></div><div><dt>Source</dt><dd><a class="code-link" href="index.Rmd">index.Rmd</a> · <button type="button" class="print-link">PDF</button></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
 <ul>
 <li><a href="#understanding-the-concept"><span class="secnum">1</span>Understanding the Concept</a><ul>
 <li><a href="#the-trouble-with-layer-1"><span class="secnum">1.1</span>The Trouble with Layer 1</a></li>
@@ -137,7 +145,7 @@
 <foreignObject x="134.488" y="-44.0977" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{10}x_0+w_{11}x_1+w_{12}x_2+w_{13}x_3$</div></foreignObject>
 <foreignObject x="134.488" y="-18.5859" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{20}x_0+w_{21}x_1+w_{22}x_2+w_{23}x_3$</div></foreignObject>
 <foreignObject x="134.488" y="6.9258" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{30}x_0+w_{31}x_1+w_{32}x_2+w_{33}x_3$</div></foreignObject>
-</g></svg></div><figcaption>4x4 matrix-vector product</figcaption></figure>
+</g></svg></div><figcaption><b>Figure 1.</b> 4x4 matrix-vector product</figcaption></figure>
 <p>As it turns out, we can represent the matrix in one dimension using <em>flattening</em>, which just involves writing each row of the matrix side-by-side to produce one 16-element vector. Since the input vector is now much shorter than the weight vector, let's repeat it until the two vectors match in length --- you'll see why in a moment.</p>
 <p>Now that we've lined up the repeated input vector with the weight vector, the matrix-vector product is just the "group-wise dot product" of these two vectors! What do I mean by that? Well, we first multiply "vertically adjacent" elements in the input and weight vector, and then sum over consecutive groups of four to get the final result. The diagram below illustrates this process.</p>
 <figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="373.27361pt" height="128.35601pt" viewBox="-70.007905 -70.007905 373.27361 128.35601" role="img" data-themed="true">
@@ -230,17 +238,17 @@
 <foreignObject x="244.1872" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{33}$</div></foreignObject>
 <foreignObject x="-69.6094" y="32.4375" width="168.3786" height="25.5121"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{00}x_0+w_{01}x_1+w_{02}x_2+w_{03}x_3$</div></foreignObject>
 <foreignObject x="134.4842" y="32.4375" width="168.383" height="25.5121"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{30}x_0+w_{31}x_1+w_{32}x_2+w_{33}x_3$</div></foreignObject>
-</g></svg></div><figcaption>Flattened 4x4 matrix-vector product</figcaption></figure>
+</g></svg></div><figcaption><b>Figure 2.</b> Flattened 4x4 matrix-vector product</figcaption></figure>
 <p>As you can see, repeating the input vector to match the length of the weight vector has given us a <em>different</em> way to perform the matrix-vector product, all in one dimension! This is good, because 1D vectors, or <em>registers</em>, are exactly what CPUs use to parallelize operations.</p>
 <h2 id="fewer-bits-faster-code" class="sec-2"><span class="secnum">1.3</span>Fewer Bits, Faster Code</h2>
 <p>So far, I've shown you how to rearrange the matrix-vector product in a way that fits on a CPU register. Since registers are the fundamental unit of SIMD programming, it's good practice to maximize the performance we get out of each one --- the more multiplications we can fit into a single register, the better. Unless you're still on Intel Pentium, your CPU will typically have either 256- or 512-bit wide registers, which would fit 8 or 16 float32s respectively. However, floats are slow, so our first order of business is to use int32s instead. Faster, but we can do better.</p>
 <p>The problem is that we're still using four whole bytes to store one integer, which limits the throughput of even the widest 512-bit registers. Instead, we can sacrifice some precision to make our integers smaller --- namely, by shrinking them all the way down to int8. This technique, known as <em>quantization</em>, puts us as fast as we can make it on CPU, fitting up to a whopping 64 integers on a single register! Despite the loss in precision, the quadrupled speed more than makes up for it in elo, which, at the end of the day, is all we care about.</p>
 <h2 id="dpbusd-the-perfect-instruction" class="sec-2"><span class="secnum">1.4</span>dpbusd: The Perfect Instruction</h2>
-<p>Now that I've walked you through all the details, it's time to put our lessons into practice. Namely, we need an efficient way to perform a flattened matrix-vector multiplication that fits on one register, using int8 arithmetic. Surely there isn't an instruction that specific, right? Actually, there is! Due to the magic of Intel's obscure VNNI extension, the instruction dpbusd ("dot-product byte unsigned-signed dword") turns out to be exactly what we need for this operation. What does it do? Exactly what I've described so far! It takes in two registers --- one of int8s and the other of uint8s --- and computes the group-wise dot product between successive groups of four integers, finally spitting out a register int32s. But this is just the algorithm shown in Figure <a href="#4x4-flattened">2</a>{reference-type="ref" reference="4x4-flattened"}! So long as one of the input registers contains uint8s, our flattened matrix-multiplication algorithm maps <em>exactly</em> onto what dpbusd does under the hood. Looks like layer 1 isn't so troublesome after all.</p>
+<p>Now that I've walked you through all the details, it's time to put our lessons into practice. Namely, we need an efficient way to perform a flattened matrix-vector multiplication that fits on one register, using int8 arithmetic. Surely there isn't an instruction that specific, right? Actually, there is! Due to the magic of Intel's obscure VNNI extension, the instruction dpbusd ("dot-product byte unsigned-signed dword") turns out to be exactly what we need for this operation. What does it do? Exactly what I've described so far! It takes in two registers --- one of int8s and the other of uint8s --- and computes the group-wise dot product between successive groups of four integers, finally spitting out a register int32s. But this is just the algorithm shown in Figure <a href="#4x4-flattened" reference="4x4-flattened" reference-type="ref">2</a>! So long as one of the input registers contains uint8s, our flattened matrix-multiplication algorithm maps <em>exactly</em> onto what dpbusd does under the hood. Looks like layer 1 isn't so troublesome after all.</p>
 <h1 id="implementation-details" class="sec-1"><span class="secnum">2</span>Implementation Details</h1>
 <p>At this point, all that's left is to translate our ideas into code. Specifically, we need to repeat, or <em>broadcast</em>, four elements of the input vector across an entire register, and load in the corresponding weights. We also need to make sure one the registers contains unsigned integers, while the other contains signed integers, since this is the format dpbusd expects. Fortunately, since layer 0 ends with a clipped or squared-clipped ReLU, its outputs are always non-negative, so we can safely store them in uint8. Algorithmicially, this looks a little bit like</p>
 <div class="codehilite"><pre><span></span><code class="language-cpp"><span class="c1">// x is assumed to be of type uint8_t[4], std::bitcast reads all of it as one uint32_t</span>
-<span class="n">__m512i</span><span class="w"> </span><span class="n">inputs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm512_set1_epi32</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">bitcast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">));</span><span class="w"> </span>
+<span class="n">__m512i</span><span class="w"> </span><span class="n">inputs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm512_set1_epi32</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">bitcast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">));</span>
 <span class="n">__m512i</span><span class="w"> </span><span class="n">weights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm512_loadu_si512</span><span class="p">(</span><span class="k">reinterpret_cast</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">__m512i</span><span class="o">*&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">w</span><span class="p">));</span>
 
 <span class="c1">// Set first argument to zero since we aren't accumulating anything</span>
@@ -269,10 +277,10 @@
 <foreignObject x="-64" y="-6.56" width="28" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="fo lbl">16</div></foreignObject>
 <foreignObject x="113.2503" y="-6.56" width="68.031" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="fo dots">...</div></foreignObject>
 <foreignObject x="-22.816406" y="67" width="294.8087" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="fo lbl">1024</div></foreignObject>
-</g></svg></div><figcaption>A 16x1024 matrix split into 256 16x4 blocks</figcaption></figure>
+</g></svg></div><figcaption><b>Figure 3.</b> A 16x1024 matrix split into 256 16x4 blocks</figcaption></figure>
 <p>Of course, to actually implement this algorithm, we need to make sure the matrix is stored in a format ready to be tiled, or we'll waste time shuffling the entries before every load. To fix this, we just pre-permute the the matrix at startup, flattening it into blocks of 16x4 entries stored back-to-back. This way, each load is simply the next block in the array.</p>
 <h2 id="avx2-considerations" class="sec-2"><span class="secnum">2.2</span>AVX2 Considerations</h2>
-<p>Lastly, its worth noting that VNNI is typically only supported by the latest generation of AVX-512 capable CPUs. If you're on AVX-2, simply make the following replacement </p>
+<p>Lastly, its worth noting that VNNI is typically only supported by the latest generation of AVX-512 capable CPUs. If you're on AVX-2, simply make the following replacement</p>
 <div class="codehilite"><pre><span></span><code class="language-cpp"><span class="c1">// FROM</span>
 <span class="n">outputs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm256_dpbusd_epi32</span><span class="p">(</span><span class="n">outputs</span><span class="p">,</span><span class="w"> </span><span class="n">inputs</span><span class="p">,</span><span class="w"> </span><span class="n">weights</span><span class="p">);</span><span class="w"> </span><span class="c1">// 256-bit since AVX-2 doesn't have 512-bit registers</span>
 
@@ -280,20 +288,23 @@
 <span class="n">outputs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_mm256_add_epi32</span><span class="p">(</span><span class="n">outputs</span><span class="p">,</span><span class="w"> </span><span class="n">_mm256_madd_epi16</span><span class="p">(</span><span class="n">_mm256_maddubs_epi16</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span><span class="w"> </span><span class="n">weights</span><span class="p">),</span><span class="w"> </span><span class="n">_mm256_set1_epi16</span><span class="p">(</span><span class="mi">1</span><span class="p">)));</span>
 </code></pre></div>
 
-<p>and you're good to go. Happy chessing!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-newer" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">Next →</span>Exploring Monte Carlo Tree Search</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">§ contents</button>
-    </main>
-    <footer class="site-footer">
-      <span>&copy; 2026 selena</span>
-      <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
-    </footer>
-  </div>
-  <div id="search-overlay" class="search-overlay" hidden>
-    <div class="search-panel" role="dialog" aria-label="Search">
-      <input id="search-input" type="text" placeholder="search posts, projects…" autocomplete="off" aria-label="Search posts and projects">
-      <div id="search-results" class="search-results"></div>
+<p>and you're good to go. Happy chessing!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-newer" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">Next →</span>Exploring Monte Carlo Tree Search</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">contents</button>
+        </main>
+        <footer class="site-footer">
+            <span>&copy; 2026 selena</span>
+            <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
+        </footer>
     </div>
-  </div>
-  <script src="../../search-index.js"></script>
-  <script src="../../main.js"></script>
+    <div id="search-overlay" class="search-overlay" hidden>
+        <div class="search-panel" role="dialog" aria-label="Search">
+            <input id="search-input" type="text" placeholder="search posts, notes, reading, software…"
+                autocomplete="off" aria-label="Search the site">
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
+    <script src="../../search-index.js"></script>
+    <script src="../../glossary-index.js"></script>
+    <script src="../../main.js"></script>
 </body>
+
 </html>

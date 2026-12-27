@@ -53,8 +53,5 @@
   <text class="tag" x="166" y="402" text-anchor="start" dominant-baseline="central">bxc6</text>
   <text class="tag" x="160" y="344" text-anchor="start" dominant-baseline="central">v</text>
 
-  <line class="edgeback" x1="30" y1="480" x2="58" y2="480" marker-end="url(#bak)"></line>
-  <text class="lgd" x="66" y="480" dominant-baseline="central">value backed up</text>
-  <circle class="ring" cx="216" cy="480" r="8"></circle>
-  <text class="lgd" x="230" y="480" dominant-baseline="central">N, Q updated</text>
+  <foreignObject x="0" y="466" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="28" height="14" viewBox="0 0 28 14"><line class="edgeback" x1="1" y1="7" x2="26" y2="7" marker-end="url(#bak)"></line></svg>value backed up</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="18" height="18" viewBox="0 0 18 18"><circle class="ring" cx="9" cy="9" r="8"></circle></svg>N, Q updated</span></div></foreignObject>
 </svg>

@@ -10,14 +10,6 @@ abstract: |
   My central repository of ideas, projects and other paraphernalia, written as I explored them with (some) effort in making it accessible to others
 
 projects:
-  - name: "Lumina"
-    description: "A text-to-image MeanFlow transformer trained off millions of high-quality images"
-    href: "https://github.com/selenine/Lumina"
-    lang: "Python"
-    links:
-      - text: "GitHub ↗"
-        href: "https://github.com/selenine/Lumina"
-
   - name: "libtune"
     description: "Domain-specific zeroth-order optimization library with SIMD acceleration."
     href: "https://github.com/selenine/libtune"

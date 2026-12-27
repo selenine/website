@@ -60,9 +60,5 @@
   <rect class="meterf" x="158" y="336" width="20" height="7" rx="2"></rect>
   <text class="tag" x="196" y="339" text-anchor="start" dominant-baseline="central">v</text>
 
-  <rect class="net" x="28" y="471" width="18" height="14" rx="3"></rect>
-  <text class="lgd" x="54" y="480" dominant-baseline="central">value net fθ</text>
-  <rect class="meter" x="210" y="476" width="30" height="7"></rect>
-  <rect class="meterf" x="210" y="476" width="18" height="7"></rect>
-  <text class="lgd" x="248" y="480" dominant-baseline="central">leaf value v (no simulation)</text>
+  <foreignObject x="0" y="466" width="680" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="legend"><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="18" height="14" viewBox="0 0 18 14"><rect class="net" x="0.5" y="0.5" width="17" height="13" rx="3"></rect></svg>value net fθ</span><span class="legend-item"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" width="30" height="7" viewBox="0 0 30 7"><rect class="meter" width="30" height="7"></rect><rect class="meterf" width="18" height="7"></rect></svg>leaf value v (no simulation)</span></div></foreignObject>
 </svg>

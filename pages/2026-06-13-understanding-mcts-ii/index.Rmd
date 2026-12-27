@@ -4,19 +4,19 @@ description: |
   It's just the chain rule!
 author: "selena"
 date: 2026-06-13
-field: machine learning
+field: ml
 tags: []
 ---
 
-Last time, we explored the core idea behind the machine learning algorithm known as Monte Carlo tree search, and noted that the core equation behind it (pUCT) was derived largely by experiment. However, there's since been progress in understanding it theoretically, and this sequel will focus on how one might derive it. <aside> We largely follow the approach in [Grill et al. (2020)](https://arxiv.org/abs/2007.12509), for a deeper view, including generalizations to a broad family of algorithms, please have a read! </aside>
+Last time, we explored the core idea behind the machine learning algorithm known as Monte Carlo tree search, and noted that the core equation behind it (pUCT) was derived largely by experiment. However, there's since been progress in understanding it theoretically, and this sequel will focus on how one might derive it. :aside[We largely follow the approach in [Grill et al. (2020)](https://arxiv.org/abs/2007.12509), for a deeper view, including generalizations to a broad family of algorithms, please have a read!]
 
 # Setup and Notation
 
-In a slight change from last time (to something that's more in line with mainstream reinforcement learning literature), denote each state (such as a board position) by $x$, each action (such as a move) by $a$, and the policy value (or just policy) of $a$ at $x$ by $\pi_{\theta}(a|x)$, where $\theta$ parameterizes the policy. <aside> For example, if $\pi$ was a neural network then $\theta$ lists its weights and biases </aside>. Also, we'll note that policies are always expressed as probability distributions (simply by defining each state's value as a proportion of the total), which will allow for some nice tricks later on. Now, let's define $\hat{\pi}$ to be the _empirical visit distribution_, or the normalized visit counts for each action from a given state <aside> The use of the policy-style notation $\hat{\pi}$ is intentional; this will turn out to be the target we're optimizing our policy towards </aside>
+In a slight change from last time (to something that's more in line with mainstream reinforcement learning literature), denote each state (such as a board position) by $x$, each action (such as a move) by $a$, and the policy value (or just policy) of $a$ at $x$ by $\pi_{\theta}(a|x)$, where $\theta$ parameterizes the policy. :aside[For example, if $\pi$ was a neural network then $\theta$ lists its weights and biases]. Also, we'll note that policies are always expressed as probability distributions (simply by defining each state's value as a proportion of the total), which will allow for some nice tricks later on. Now, let's define $\hat{\pi}$ to be the _empirical visit distribution_, or the normalized visit counts for each action from a given state :aside[The use of the policy-style notation $\hat{\pi}$ is intentional; this will turn out to be the target we're optimizing our policy towards]
 $$
 \hat{\pi}(a|x)=\frac{1+n(x,a)}{|\mathcal{A}|+\sum_{b}{n(x,b)}}
 $$
-You'll note that we've added $+1$ to the numerator, this will prevent a division by zero later on <aside> It also disappears in the final result, so it doesn't matter that we've done this </aside> Moving forward, we'll use the shorthand $n_{a}$ for $n(x,a)$ when $x$ is obvious, and $N(x)$ for the sum $\sum_{b}n_{b}$ (or the number of actions taken at all). Additionally, define the special constant $\lambda_{N}$ by 
+You'll note that we've added $+1$ to the numerator, this will prevent a division by zero later on :aside[It also disappears in the final result, so it doesn't matter that we've done this] Moving forward, we'll use the shorthand $n_{a}$ for $n(x,a)$ when $x$ is obvious, and $N(x)$ for the sum $\sum_{b}n_{b}$ (or the number of actions taken at all). Additionally, define the special constant $\lambda_{N}$ by
 $$
 \lambda_{N}=c\cdot\frac{\sqrt{\sum_{b}n_{b}}}{|\mathcal{A}|+\sum_{b}n_{b}}
 $$
@@ -35,7 +35,7 @@ a^{\star}=\arg\max\left[\mathbf{q}+\lambda_{N}\frac{\boldsymbol{\pi_{\theta}}}{\
 $$
 This shorthand will save us a lot of notational hassle moving forward.
 
-Lastly, one useful quantity that will keep showing up is the _Kullback-Leibler divergence_ between two distributions, which is defined as 
+Lastly, one useful quantity that will keep showing up is the _Kullback-Leibler divergence_ between two distributions, which is defined as
 $$
 \mathrm{KL}[p,q]=\sum_{x}(p(x)\log p(x)-p(x)\log q(x))
 $$
@@ -50,7 +50,7 @@ Suppose we're given a "prior" policy $\boldsymbol{\pi_{\theta}}$ and a vector $\
 $$
 \boldsymbol{\bar{\pi}}=\arg\max_{\mathbf{y}\in\Delta}\left[\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]\right]
 $$
-where $\Delta$ is the set of probability distributions (and hence policies) over $\mathcal{A}$. The KL-divergence penalizes $\mathbf{y}$ from straying too far from $\boldsymbol{\pi_{\theta}}$, and $\lambda$ controls its strength. <aside> This is why it's useful to express policies as distributions! Otherwise we couldn't use the KL-divergence </aside>
+where $\Delta$ is the set of probability distributions (and hence policies) over $\mathcal{A}$. The KL-divergence penalizes $\mathbf{y}$ from straying too far from $\boldsymbol{\pi_{\theta}}$, and $\lambda$ controls its strength. :aside[This is why it's useful to express policies as distributions! Otherwise we couldn't use the KL-divergence]
 
 MCTS, on the other hand, only increments the visit count $n_{a}$ of the action $a$ it chooses, so a natural question is finding the _best_ increment possible. If we write the objective as
 $$
@@ -60,13 +60,13 @@ we'd then like to solve
 $$
 \arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}
 $$
-where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect _where we are right now_. <aside> You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too! </aside>
+where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect _where we are right now_. :aside[You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too!]
 
 Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in
 $$
-\frac{\partial\hat{\pi}(b)}{\partial n_{a}}=\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}
+\frac{\partial}{\partial n_{a}}\left(\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}\right)
 $$
-the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ _somewhere_). Writing $\delta_{ab}$ for the "increment function" <aside> Better known as the _Kronecker delta_ </aside> that equals $1$ if $b=a$ and $0$ if not, we get that
+the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ _somewhere_). Writing $\delta_{ab}$ for the "increment function" :aside[Better known as the _Kronecker delta_] that equals $1$ if $b=a$ and $0$ if not, we get that
 $$
 \frac{\partial\hat{\pi}(b)}{\partial n_{a}}=\frac{\delta_{ab}(|\mathcal{A}|+N)-(n_{b}+1)}{(|\mathcal{A}|+N)^{2}}=\frac{\delta_{ab}-\hat{\pi}(b)}{|\mathcal{A}|+N}
 $$
@@ -74,7 +74,7 @@ which, after collecting over all $b$, gives
 $$
 \frac{\partial\boldsymbol{\hat{\pi}}}{\partial n_{a}}=\frac{\mathbf{e}_{a}-\boldsymbol{\hat{\pi}}}{|\mathcal{A}|+N}
 $$
-where $\mathbf{e}_{a}$ is the distribution <aside> Or alternatively, basis vector in $\mathbb{R}^{\mathcal{A}}$ </aside> that is $1$ at $a$ and $0$ everywhere else. This is simply the formal version of the intuitive statement that picking action $a$ nudges the visit distribution towards it.
+where $\mathbf{e}_{a}$ is the distribution :aside[Or alternatively, basis vector in $\mathbb{R}^{\mathcal{A}}$] that is $1$ at $a$ and $0$ everywhere else. This is simply the formal version of the intuitive statement that picking action $a$ nudges the visit distribution towards it.
 
 We are left with how $f$ changes with respect to $\boldsymbol{\hat{\pi}}$ Expanding the KL-divergence yields
 $$
@@ -107,7 +107,7 @@ Take a peek at what incrementing $n_{a}$ actually does:
 $$
 \boldsymbol{\hat{\pi}}_{\text{new}}=(1-\gamma)\,\boldsymbol{\hat{\pi}}+\gamma\,\mathbf{e}_{a},\qquad\gamma=\frac{1}{|\mathcal{A}|+N+1}
 $$
-This means that $\boldsymbol{\hat{\pi}}_{\text{new}}-\boldsymbol{\hat{\pi}}=\gamma(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}})$, and the discrete step in fact goes in the same direction as the derivative! 
+This means that $\boldsymbol{\hat{\pi}}_{\text{new}}-\boldsymbol{\hat{\pi}}=\gamma(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}})$, and the discrete step in fact goes in the same direction as the derivative!
 
 # What's Next: Extensions to MCTS
 
