@@ -12,7 +12,7 @@
     --wash: #F4F4F2;
     --img-filter: invert(1) hue-rotate(180deg);
 
-    --serif: 'Newsreader', Georgia, serif;
+    --serif: 'Baskervville', Georgia, serif;
     --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     /* Monospace is for code only. Labels are italic in the text face;
        figures are tabular so dates and numbers line up in columns. */
@@ -2154,15 +2154,16 @@ a.gloss:hover {
    Title block centred over both columns, abstract set narrower, body in two
    columns with indented paragraphs. Wide tables, code and parallel texts span
    the page. main.js opens every collapsed step and turns margin notes into
-   numbered notes at the end before printing. */
+   numbered notes at the end before printing. This is for printing from the
+   browser: the PDFs are made with Typst, and styled in pdf.typ. */
 
 @page {
     size: A4;
-    margin: 18mm 17mm 20mm;
+    margin: 26mm 17mm 29mm;
 
     @bottom-center {
         content: counter(page);
-        font-family: 'Newsreader', Georgia, serif;
+        font-family: 'Baskervville', Georgia, serif;
         font-size: 9pt;
     }
 }
@@ -2353,7 +2354,7 @@ a.gloss:hover {
         padding-top: 10pt;
         border-top: 0.5pt solid #111111;
         column-count: 2;
-        column-gap: 7mm;
+        column-gap: 0.25in;
         font-size: 9.5pt;
         line-height: 1.45;
     }
@@ -2481,6 +2482,17 @@ a.gloss:hover {
     .epigraph {
         margin: 0 0 10pt auto;
         column-span: all;
+    }
+
+    /* smaller, to fit a column; a scrolling one would be cut off */
+    .post-body mjx-container[display="true"] {
+        font-size: 95% !important;
+        overflow: visible;
+        text-indent: 0;
+    }
+
+    .post-body p:has(> mjx-container[display="true"]) {
+        text-indent: 0;
     }
 
     /* wide material spans both columns */

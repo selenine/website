@@ -10,6 +10,9 @@ Usage:
   Posts marked "draft: true" are left out of build and serve; add --all to
   include them.
 
+  Each post also gets a PDF, posts/<slug>/assets/<name>.pdf, made with Typst
+  (see pdf.py). Without Typst its PDF button prints from the browser instead.
+
 Source layout:
   config.yml                   site metadata + nav
   reading.yml                  reading list (optional) → reading.html
@@ -80,6 +83,8 @@ from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
 import xml.etree.ElementTree as etree
 from pygments.formatters import HtmlFormatter
+
+from pdf import write_pdf
 
 ROOT = Path(__file__).parent
 PAGES_DIR = ROOT / "pages"
@@ -1114,6 +1119,28 @@ def revisions_html(revs):
     )
 
 
+# Prints from the reader's browser; replaced by a link once there is a PDF.
+PDF_BUTTON = '<button type="button" class="print-link">PDF</button>'
+
+
+def add_pdf(post, cfg, html, out_dir):
+    """Make the post's PDF and return its HTML, linking to it."""
+    name = re.sub(r"^\d{4}-\d{2}-\d{2}-?", "", post["slug"]) or post["slug"]
+    css = load_css()
+    if (post["dir"] / "style.css").exists():
+        css += (post["dir"] / "style.css").read_text()
+    url = f"{cfg['base_url'].rstrip('/')}/posts/{post['slug']}/" if cfg["base_url"] else ""
+    try:
+        warnings = write_pdf(html, post, css, ROOT, out_dir / "assets" / f"{name}.pdf", url)
+    except RuntimeError as e:
+        print(f"  warn  no PDF for {post['slug']}: {e}")
+        return html
+    for w in warnings:
+        print(f"  warn  {name}.pdf: {w}")
+    print(f"  pdf   → posts/{post['slug']}/assets/{name}.pdf")
+    return html.replace(PDF_BUTTON, f'<a class="print-link" href="assets/{name}.pdf">PDF</a>')
+
+
 def build_post(post, cfg, older=None, newer=None, series=None):
     text = knit_rmd(post["path"])
     _, body = parse_frontmatter(text)
@@ -1259,7 +1286,7 @@ def build_post(post, cfg, older=None, newer=None, series=None):
             source.append(f'<a class="code-link" href="{code}">{code_text}{EXT_ARROW}</a>')
         elif not is_essay:
             source.append(f'<a class="code-link" href="{post["path"].name}">{post["path"].name}</a>')
-        source.append('<button type="button" class="print-link">PDF</button>')
+        source.append(PDF_BUTTON)
         cells.append(("Source", " · ".join(source), ""))
         byline = "".join(
             f'<div><dt>{k}</dt><dd class="{c}">{v}</dd></div>' if c else f"<div><dt>{k}</dt><dd>{v}</dd></div>"
@@ -1347,6 +1374,9 @@ def build_post(post, cfg, older=None, newer=None, series=None):
             shutil.copytree(asset, dst)
         else:
             shutil.copy2(asset, dst)
+
+    if not is_note:
+        body_html = add_pdf(post, cfg, body_html, out_dir)
 
     # A post's own stylesheet (e.g. for its diagrams) sits next to index.Rmd.
     head_extra = ""

@@ -57,6 +57,4 @@ $$
 as required. Since the normalizing constant $Z$ is only present inside the integral, it is never explicitly computed by the sampler.
 :::
 
-## Sequential Monte Carlo
-
-Suppose you have two policies: a __proposal policy__ $\pi_{\theta}$ and a __target policy__ $\pi'$, where $\pi'$
+## Gumbel MCTS

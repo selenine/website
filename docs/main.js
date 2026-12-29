@@ -232,7 +232,7 @@
 /* ── Print / PDF: open every step, gather margin notes at the end ── */
 (function () {
   document.addEventListener('click', function (e) {
-    if (e.target.closest('.print-link')) window.print();
+    if (e.target.closest('button.print-link')) window.print();
   });
   var opened = [], notes = null;
   window.addEventListener('beforeprint', function () {

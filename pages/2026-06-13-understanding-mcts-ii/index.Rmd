@@ -44,7 +44,7 @@ $$
 \mathrm{KL}[p,q]=\sum_{x}p(x)\log\left(\frac{p(x)}{q(x)}\right)
 $$
 
-# A Slightly Different Optimization Problem
+# Deriving the Update Rule
 
 Suppose we're given a "prior" policy $\boldsymbol{\pi_{\theta}}$ and a vector $\mathbf{q}$ of estimated values. Ideally, we'd like to base our actions on $\mathbf{q}$ directly, since, unlike the policy, they're updated live from the search. However, $\mathbf{q}$ is obtained from perhaps a few thousand positions, while $\boldsymbol{\pi_{\theta}}$ is fitted across millions of games. We can compromise by finding the best policy with respect to $\mathbf{q}$ using $\boldsymbol{\pi_{\theta}}$ as a reference point, formally:
 $$
@@ -60,7 +60,7 @@ we'd then like to solve
 $$
 \arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}
 $$
-where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect _where we are right now_. :aside[You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too!]
+where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect _where we are right now_. Also, we're incrementing this objective with respect to the _visit distribution_ $\boldsymbol{\hat{\pi}}$, since that's what pUCT actually changes. :aside[You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too!]
 
 Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in
 $$
@@ -99,7 +99,7 @@ We're left with interpreting what the maximizing action _actually does_. First, 
 $$
 \arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\arg\max_{a}\left[q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right]
 $$
-Making the final assignment $\lambda=\lambda_{N}$ then recovers pUCT as promised.
+Making the final assignment $\lambda=\lambda_{N}$ then recovers pUCT as promised. Or intuitively, pUCT _picks the exact action that best optimizes the visit distribution_.
 
 ## Why use steepest ascent over discrete steps?
 
@@ -109,6 +109,40 @@ $$
 $$
 This means that $\boldsymbol{\hat{\pi}}_{\text{new}}-\boldsymbol{\hat{\pi}}=\gamma(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}})$, and the discrete step in fact goes in the same direction as the derivative!
 
+## MCTS-as-Sampling
+
+You may be wondering why we have to stick with $\boldsymbol{\hat{\pi}}$ at all, when we might instead directly pursue the optimal solution $\boldsymbol{\bar{\pi}}$. This is a great question, and as it turns out, $\boldsymbol{\bar{\pi}}$ can be computed in closed form! Specifically, it is given by
+$$
+\boldsymbol{\bar{\pi}}=\frac{\lambda\boldsymbol{\pi}_{\theta}}{\alpha-\mathbf{q}}
+$$
+where $\alpha$ is a normalizing constant found via binary search.
+
+:::details Proof
+We need to show two things: that a unique $\alpha$ exists, and that the resulting $\boldsymbol{\bar{\pi}}$ is in fact optimal. The first statement is obviously true, since the function
+$$
+h(\alpha)=\sum_{\alpha}\frac{\lambda\pi_{\theta}(a)}{\alpha-q_{a}}
+$$
+is continuously decreasing from $+\infty$ to $0$ on $(\max_{b}q_{b},\infty)$ and so must equal $1$ _somewhere_. For the second statement, write
+$$
+f(\mathbf{y})=\sum_{a}q_{a}y_{a}+\lambda\sum_{a}\pi_{\theta}(a)\log y_{a}+\text{const}
+$$
+and rearrange the given statement to get $\lambda\pi_{\theta}(a)/\bar{\pi}(a)=\alpha-q_{a}$, so that
+$$
+f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi(a)\log\frac{y_{a}}{\bar{\pi}(a)}
+$$
+Using $\log x\leq 1-x$, we may write
+$$
+\begin{align*}
+f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})&\leq\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi(a)\left(\frac{y_{a}}{\bar{\pi}(a)}-1\right)\\
+&=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}(\alpha-q_{a})(y_{a}-\bar{\pi}(a))\\
+&=\alpha\left(\sum_{a}y_{a}-\sum_{a}\bar{\pi}(a)\right)=\alpha(1-1)=0
+\end{align*}
+$$
+Or put simply, $f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})\leq 0$ with equality only where $y_{a}/\bar{\pi}(a)=1$ for all $a$, or alternatively, the optimum is attained only when $\mathbf{y}=\boldsymbol{\bar{\pi}}$ as required.
+:::
+
+But this means we can improve on pUCT simply by sampling from $\boldsymbol{\bar{\pi}}$ instead of $\boldsymbol{\hat{\pi}}$, concluding our investigation into why pUCT exists at all.
+
 # What's Next: Extensions to MCTS
 
-Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to at least cover different regularizers for the optimization objective (going beyond KL-divergence), and planning in action spaces so large even MCTS ends up impractical. See you then!
+Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to cover how we can use the MCTS-as-sampling idea to efficiently parallelize it across GPUs. See you then!

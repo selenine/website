@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400..600;1,400..600&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="../../style.css">
     
@@ -32,11 +32,12 @@
         </header>
         <main>
             <article class="post"><header class="post-header"><p class="post-label">ML · Research note</p><h1 class="post-title">MCTS From First Principles</h1><p class="post-subtitle">It's just the chain rule!
-</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="num">2026-06-13 · 8 min</dd></div><div><dt>Source</dt><dd><a class="code-link" href="index.Rmd">index.Rmd</a> · <button type="button" class="print-link">PDF</button></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
+</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="num">2026-06-13 · 10 min</dd></div><div><dt>Source</dt><dd><a class="code-link" href="index.Rmd">index.Rmd</a> · <a class="print-link" href="assets/understanding-mcts-ii.pdf">PDF</a></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
 <ul>
 <li><a href="#setup-and-notation"><span class="secnum">1</span>Setup and Notation</a></li>
-<li><a href="#a-slightly-different-optimization-problem"><span class="secnum">2</span>A Slightly Different Optimization Problem</a><ul>
+<li><a href="#deriving-the-update-rule"><span class="secnum">2</span>Deriving the Update Rule</a><ul>
 <li><a href="#why-use-steepest-ascent-over-discrete-steps"><span class="secnum">2.1</span>Why use steepest ascent over discrete steps?</a></li>
+<li><a href="#mcts-as-sampling"><span class="secnum">2.2</span>MCTS-as-Sampling</a></li>
 </ul>
 </li>
 <li><a href="#whats-next-extensions-to-mcts"><span class="secnum">3</span>What's Next: Extensions to MCTS</a></li>
@@ -73,7 +74,7 @@ $$</p>
 <p>$$
 \mathrm{KL}[p,q]=\sum_{x}p(x)\log\left(\frac{p(x)}{q(x)}\right)
 $$</p>
-<h1 id="a-slightly-different-optimization-problem" class="sec-1"><span class="secnum">2</span>A Slightly Different Optimization Problem</h1>
+<h1 id="deriving-the-update-rule" class="sec-1"><span class="secnum">2</span>Deriving the Update Rule</h1>
 <p>Suppose we're given a "prior" policy $\boldsymbol{\pi_{\theta}}$ and a vector $\mathbf{q}$ of estimated values. Ideally, we'd like to base our actions on $\mathbf{q}$ directly, since, unlike the policy, they're updated live from the search. However, $\mathbf{q}$ is obtained from perhaps a few thousand positions, while $\boldsymbol{\pi_{\theta}}$ is fitted across millions of games. We can compromise by finding the best policy with respect to $\mathbf{q}$ using $\boldsymbol{\pi_{\theta}}$ as a reference point, formally:</p>
 <p>$$
 \boldsymbol{\bar{\pi}}=\arg\max_{\mathbf{y}\in\Delta}\left[\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]\right]
@@ -87,7 +88,7 @@ $$</p>
 <p>$$
 \arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}
 $$</p>
-<p>where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect <em>where we are right now</em>. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span>You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too!</span></p>
+<p>where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect <em>where we are right now</em>. Also, we're incrementing this objective with respect to the <em>visit distribution</em> $\boldsymbol{\hat{\pi}}$, since that's what pUCT actually changes. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span>You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too!</span></p>
 <p>Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in</p>
 <p>$$
 \frac{\partial}{\partial n_{a}}\left(\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}\right)
@@ -122,15 +123,48 @@ $$</p>
 <p>$$
 \arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\arg\max_{a}\left[q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right]
 $$</p>
-<p>Making the final assignment $\lambda=\lambda_{N}$ then recovers pUCT as promised.</p>
+<p>Making the final assignment $\lambda=\lambda_{N}$ then recovers pUCT as promised. Or intuitively, pUCT <em>picks the exact action that best optimizes the visit distribution</em>.</p>
 <h2 id="why-use-steepest-ascent-over-discrete-steps" class="sec-2"><span class="secnum">2.1</span>Why use steepest ascent over discrete steps?</h2>
 <p>Take a peek at what incrementing $n_{a}$ actually does:</p>
 <p>$$
 \boldsymbol{\hat{\pi}}_{\text{new}}=(1-\gamma)\,\boldsymbol{\hat{\pi}}+\gamma\,\mathbf{e}_{a},\qquad\gamma=\frac{1}{|\mathcal{A}|+N+1}
 $$</p>
 <p>This means that $\boldsymbol{\hat{\pi}}_{\text{new}}-\boldsymbol{\hat{\pi}}=\gamma(\mathbf{e}_{a}-\boldsymbol{\hat{\pi}})$, and the discrete step in fact goes in the same direction as the derivative!</p>
+<h2 id="mcts-as-sampling" class="sec-2"><span class="secnum">2.2</span>MCTS-as-Sampling</h2>
+<p>You may be wondering why we have to stick with $\boldsymbol{\hat{\pi}}$ at all, when we might instead directly pursue the optimal solution $\boldsymbol{\bar{\pi}}$. This is a great question, and as it turns out, $\boldsymbol{\bar{\pi}}$ can be computed in closed form! Specifically, it is given by</p>
+<p>$$
+\boldsymbol{\bar{\pi}}=\frac{\lambda\boldsymbol{\pi}_{\theta}}{\alpha-\mathbf{q}}
+$$</p>
+<p>where $\alpha$ is a normalizing constant found via binary search.</p>
+<details>
+<summary>Proof</summary>
+<div class="details-body">
+<p>We need to show two things: that a unique $\alpha$ exists, and that the resulting $\boldsymbol{\bar{\pi}}$ is in fact optimal. The first statement is obviously true, since the function</p>
+<p>$$
+h(\alpha)=\sum_{\alpha}\frac{\lambda\pi_{\theta}(a)}{\alpha-q_{a}}
+$$</p>
+<p>is continuously decreasing from $+\infty$ to $0$ on $(\max_{b}q_{b},\infty)$ and so must equal $1$ <em>somewhere</em>. For the second statement, write</p>
+<p>$$
+f(\mathbf{y})=\sum_{a}q_{a}y_{a}+\lambda\sum_{a}\pi_{\theta}(a)\log y_{a}+\text{const}
+$$</p>
+<p>and rearrange the given statement to get $\lambda\pi_{\theta}(a)/\bar{\pi}(a)=\alpha-q_{a}$, so that</p>
+<p>$$
+f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi(a)\log\frac{y_{a}}{\bar{\pi}(a)}
+$$</p>
+<p>Using $\log x\leq 1-x$, we may write</p>
+<p>$$
+\begin{align*}
+f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})&amp;\leq\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi(a)\left(\frac{y_{a}}{\bar{\pi}(a)}-1\right)\\
+&amp;=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}(\alpha-q_{a})(y_{a}-\bar{\pi}(a))\\
+&amp;=\alpha\left(\sum_{a}y_{a}-\sum_{a}\bar{\pi}(a)\right)=\alpha(1-1)=0
+\end{align*}
+$$</p>
+<p>Or put simply, $f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})\leq 0$ with equality only where $y_{a}/\bar{\pi}(a)=1$ for all $a$, or alternatively, the optimum is attained only when $\mathbf{y}=\boldsymbol{\bar{\pi}}$ as required.</p>
+</div>
+</details>
+<p>But this means we can improve on pUCT simply by sampling from $\boldsymbol{\bar{\pi}}$ instead of $\boldsymbol{\hat{\pi}}$, concluding our investigation into why pUCT exists at all.</p>
 <h1 id="whats-next-extensions-to-mcts" class="sec-1"><span class="secnum">3</span>What's Next: Extensions to MCTS</h1>
-<p>Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to at least cover different regularizers for the optimization objective (going beyond KL-divergence), and planning in action spaces so large even MCTS ends up impractical. See you then!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">← Previous</span>Exploring Monte Carlo Tree Search</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">contents</button>
+<p>Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to cover how we can use the MCTS-as-sampling idea to efficiently parallelize it across GPUs. See you then!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">← Previous</span>Exploring Monte Carlo Tree Search</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">contents</button>
         </main>
         <footer class="site-footer">
             <span>&copy; 2026 selena</span>
