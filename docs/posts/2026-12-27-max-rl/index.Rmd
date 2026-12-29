@@ -7,7 +7,7 @@ field: "ml"
 
 The paper [Tajwar et al. (2026)](https://arxiv.org/abs/2602.02710), proposes an interesting connection between RL and ordinary MLE: if you have a task with binary reward, you can write
 $$
-J_{\mathrm{RL}}=\mathbb{E}_{x\sim\rho,z\sim m_{\theta}(\cdot|x)}[R(x,z)]=\mathbb{E}_{x\sim\rho}[p_{\theta}^{\text{pass}}(x)]
+J_{\mathrm{RL}}=\mathbb{E}_{x\sim\rho,z\sim \pi_{\theta}(\cdot|x)}[R(x,z)]=\mathbb{E}_{x\sim\rho}[p_{\theta}^{\text{pass}}(x)]
 $$
 But this is just MLE with the logarithm around $p_{\theta}^{\text{pass}}(x)$ removed, and we can express the latter without the logarithm as
 $$
