@@ -141,7 +141,7 @@ $$
 Or put simply, $f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})\leq 0$ with equality only where $y_{a}/\bar{\pi}(a)=1$ for all $a$, or alternatively, the optimum is attained only when $\mathbf{y}=\boldsymbol{\bar{\pi}}$ as required.
 :::
 
-But this means we can improve on pUCT simply by sampling from $\boldsymbol{\bar{\pi}}$ instead of $\boldsymbol{\hat{\pi}}$, concluding our investigation into why pUCT exists at all.
+But this means we can improve on pUCT simply by sampling from $\boldsymbol{\bar{\pi}}$ instead of $\boldsymbol{\hat{\pi}}$, as Grill et al. (2020) do, so our theory was worth it after all.
 
 # What's Next: Extensions to MCTS
 
