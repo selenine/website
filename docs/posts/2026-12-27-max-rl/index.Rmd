@@ -20,7 +20,7 @@ whose gradient is
 $$
 \begin{align*}
 \nabla_{\theta}J_{\mathrm{ML}}&=\mathbb{E}_{x\sim\rho}\left[\sum_{k=1}^{\infty}\frac{1}{k}\nabla_{\theta}\text{pass@}k(x)\right]\\
-&=\underbrace{\nabla_{\theta}\text{pass@1}(x)}_{\nabla_{\theta}J_{\text{RL}}}+\text{higher order terms}
+&=\mathbb{E}_{x\sim\rho}\left[\underbrace{\nabla_{\theta}\text{pass@1}(x)}_{\nabla_{\theta}J_{\text{RL}}}+\text{higher order terms}\right]
 \end{align*}
 $$
 Remarkably, estimating this gradient merely requires a one-line change: instead averaging the weighted score-function $r\log\pi_{\theta}(z,x)$ over all samples, you only average over the succesful samples! In essence, you're performing SFT on your own successes as you go, and yet the method seems to not suffer from any of the memorization-relation pathologies of ordinary SFT... how?
