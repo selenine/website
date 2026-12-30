@@ -120,7 +120,7 @@ where $\alpha$ is a normalizing constant found via binary search.
 :::details Proof
 We need to show two things: that a unique $\alpha$ exists, and that the resulting $\boldsymbol{\bar{\pi}}$ is in fact optimal. The first statement is obviously true, since the function
 $$
-h(\alpha)=\sum_{\alpha}\frac{\lambda\pi_{\theta}(a)}{\alpha-q_{a}}
+h(\alpha)=\sum_{a}\frac{\lambda\pi_{\theta}(a)}{\alpha-q_{a}}
 $$
 is continuously decreasing from $+\infty$ to $0$ on $(\max_{b}q_{b},\infty)$ and so must equal $1$ _somewhere_. For the second statement, write
 $$
@@ -128,13 +128,13 @@ f(\mathbf{y})=\sum_{a}q_{a}y_{a}+\lambda\sum_{a}\pi_{\theta}(a)\log y_{a}+\text{
 $$
 and rearrange the given statement to get $\lambda\pi_{\theta}(a)/\bar{\pi}(a)=\alpha-q_{a}$, so that
 $$
-f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi(a)\log\frac{y_{a}}{\bar{\pi}(a)}
+f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi_{\theta}(a)\log\frac{y_{a}}{\bar{\pi}(a)}
 $$
-Using $\log x\leq 1-x$, we may write
+Using $\log x\leq x-1$, we may write
 $$
 \begin{align*}
-f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})&\leq\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi(a)\left(\frac{y_{a}}{\bar{\pi}(a)}-1\right)\\
-&=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}(\alpha-q_{a})(y_{a}-\bar{\pi}(a))\\
+f(\mathbf{y})-f(\boldsymbol{\bar{\pi}})&\leq\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\lambda\sum_{a}\pi_{\theta}(a)\left(\frac{y_{a}}{\bar{\pi}(a)}-1\right)\\
+&=\sum_{a}q_{a}(y_{a}-\bar{\pi}(a))+\sum_{a}(\alpha-q_{a})(y_{a}-\bar{\pi}(a))\\
 &=\alpha\left(\sum_{a}y_{a}-\sum_{a}\bar{\pi}(a)\right)=\alpha(1-1)=0
 \end{align*}
 $$

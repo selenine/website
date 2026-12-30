@@ -1709,6 +1709,9 @@ def cmd_build(drafts=False):
     for item in THEME_DIR.iterdir():
         if item.suffix in (".js",):
             shutil.copy2(item, OUT_DIR / item.name)
+    (OUT_DIR / "fonts").mkdir(exist_ok=True)
+    for font in (THEME_DIR / "fonts").glob("*.woff2"):
+        shutil.copy2(font, OUT_DIR / "fonts" / font.name)
     print("  theme → copied")
 
     posts = find_posts()

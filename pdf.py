@@ -532,7 +532,8 @@ def write_pdf(html, post, css, root, out, url):
     try:
         # a fixed date, so an unchanged post gives an unchanged file
         result = subprocess.run(
-            ["typst", "compile", "--root", root, "--creation-timestamp", "0", "-", out],
+            ["typst", "compile", "--root", root, "--font-path", root / "theme/fonts",
+             "--creation-timestamp", "0", "-", out],
             input=source, capture_output=True, text=True,
         )
     except FileNotFoundError:

@@ -7,12 +7,12 @@
 #let muted = rgb("#555555")
 #let faint = rgb("#8F8F8F")
 #let rule = rgb("#DDDDDD")
-#let serif = "Baskervville"
+#let serif = "NCM Book"  // in fonts/
 #let mono = "IBM Plex Mono"
 
 #let size = 9.5pt
 #let hair(color) = 0.5pt + color
-#let leading(size, height) = size * (height - 0.71)  // line height, less the capitals
+#let leading(size, height) = size * (height - 0.68)  // line height, less the capitals
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@
   set columns(gutter: 0.25in)
   set text(font: serif, size: size, fill: ink, lang: "en", number-type: "lining")
   set par(justify: true, leading: leading(size, 1.34), spacing: leading(size, 1.34), first-line-indent: 1.2em)
-  show math.equation: set text(font: "New Computer Modern Math")
+  show math.equation: set text(font: "New Computer Modern Math", weight: 450)
   show math.equation.where(block: true): set block(above: 1.3em, below: 1.3em)
   // one too wide for the column is shrunk to fit
   show math.equation.where(block: true): it => layout(column => {
@@ -45,7 +45,7 @@
   set heading(numbering: "1.1")
   show heading: it => {
     let (size, above, below) = ((11pt, 17pt, 10pt), (10pt, 15pt, 9pt), (9.5pt, 13pt, 8pt)).at(calc.min(it.level, 3) - 1)
-    block(above: above, below: below, sticky: true, text(size, weight: 600, {
+    block(above: above, below: below, sticky: true, text(size, weight: 600, hyphenate: false, {
       if it.numbering != none { counter(heading).display(it.numbering) + h(1em) }
       it.body
     }))
@@ -62,7 +62,7 @@
 
   set strong(delta: 200)
   show selector.or(list, enum): set block(above: 11pt, below: 13pt)
-  set list(indent: 0.4em, body-indent: 0.6em, spacing: leading(size, 1.75))
+  set list(marker: ([•], [–]), indent: 0.4em, body-indent: 0.6em, spacing: leading(size, 1.75))
   set enum(indent: 0.4em, body-indent: 0.6em, spacing: leading(size, 1.75))
   set figure.caption(position: bottom)
   show figure: set block(breakable: false)
@@ -135,7 +135,7 @@
 } else { text(style: "italic", body) }
 
 #let proof(body) = block(width: 100%, above: 13pt, below: 13pt, plain(body))
-#let qed = [#h(1em)#box()#h(1fr)#sym.qed]
+#let qed = [#h(1em)#box()#h(1fr)#text(font: "New Computer Modern Math", sym.qed)]
 #let step(number, summary, body) = {
   block(above: 10pt, below: 8pt, sticky: true, grid(columns: (2.4em, 1fr), text(muted, emph(number)), summary))
   block(inset: (left: 2.4em), below: 10pt, body)
