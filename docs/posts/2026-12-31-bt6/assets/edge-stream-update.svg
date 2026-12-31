@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="430" viewBox="0 0 520 430" role="img" data-themed="true">
+  <title>BT6 edge-stream update</title>
+  <desc>After a chosen block, three terms are added in turn to the edge state e_ij: a readback of that block's attention logits L, which come in from the block, triplet attention over intermediate squares k in both directions, and a ReLU feed-forward layer that reads e_ij and its transpose e_ji. The last two read the state through an rms norm, and the result is rms-normalised before the next block.</desc>
+
+  <path class="wire" d="M347 2L347 57.6"/>
+  <path class="wire" d="M179 80L54.4 80"/>
+  <path class="wire" d="M40 134L79.6 134"/>
+  <path class="wire" d="M130 134L172.6 134"/>
+  <path class="wire" d="M179 260L54.4 260"/>
+  <path class="wire" d="M40 314L79.6 314"/>
+  <path class="wire" d="M130 314L172.6 314"/>
+  <path class="wire" d="M179 346L54.4 346"/>
+
+  <path class="edge" d="M40 2L40 415.1"/>
+
+  <path class="heade" d="M40 424L35.4 414.5L44.6 414.5z"/>
+  <path class="head" d="M347 64L344 57L350 57z"/>
+  <path class="head" d="M48 80L55 77L55 83z"/>
+  <path class="head" d="M86 134L79 137L79 131z"/>
+  <path class="head" d="M179 134L172 137L172 131z"/>
+  <path class="head" d="M48 260L55 257L55 263z"/>
+  <path class="head" d="M86 314L79 317L79 311z"/>
+  <path class="head" d="M179 314L172 317L172 311z"/>
+  <path class="head" d="M48 346L55 343L55 349z"/>
+
+  <rect class="box boxe" x="180" y="65" width="334" height="30" rx="3"/>
+  <circle class="op" cx="40" cy="80" r="8"/>
+  <path class="sign" d="M35.6 80h8.8M40 75.6v8.8"/>
+  <rect class="box boxe" x="180" y="114" width="334" height="166" rx="3"/>
+  <circle class="dot" cx="40" cy="134" r="3.2"/>
+  <rect class="box" x="86" y="121" width="44" height="26" rx="3"/>
+  <path class="wire" d="M224.79 220.66L256.86 186.03"/>
+  <path class="wire" d="M274.79 181.34L306.86 215.97"/>
+  <path class="edge" d="M228 228L299.1 228"/>
+  <path class="head" d="M261.21 181.34L258.65 188.51L254.25 184.44z"/>
+  <path class="head" d="M311.21 220.66L304.25 217.56L308.65 213.49z"/>
+  <path class="heade" d="M308 228L298.5 232.6L298.5 223.4z"/>
+  <circle class="op" cx="218" cy="228" r="10"/>
+  <circle class="op" cx="318" cy="228" r="10"/>
+  <circle class="op" cx="268" cy="174" r="10"/>
+  <path class="wire" d="M421.21 181.34L389.14 215.97"/>
+  <path class="wire" d="M471.21 220.66L439.14 186.03"/>
+  <path class="edge" d="M388 228L459.1 228"/>
+  <path class="head" d="M384.79 220.66L387.35 213.49L391.75 217.56z"/>
+  <path class="head" d="M434.79 181.34L441.75 184.44L437.35 188.51z"/>
+  <path class="heade" d="M468 228L458.5 232.6L458.5 223.4z"/>
+  <circle class="op" cx="378" cy="228" r="10"/>
+  <circle class="op" cx="478" cy="228" r="10"/>
+  <circle class="op" cx="428" cy="174" r="10"/>
+  <circle class="op" cx="40" cy="260" r="8"/>
+  <path class="sign" d="M35.6 260h8.8M40 255.6v8.8"/>
+  <rect class="box boxe" x="180" y="300" width="334" height="60" rx="3"/>
+  <circle class="dot" cx="40" cy="314" r="3.2"/>
+  <rect class="box" x="86" y="301" width="44" height="26" rx="3"/>
+  <circle class="op" cx="40" cy="346" r="8"/>
+  <path class="sign" d="M35.6 346h8.8M40 341.6v8.8"/>
+  <rect class="box" x="18" y="370" width="44" height="26" rx="3"/>
+
+  <text x="52" y="16"><tspan font-style="italic">e</tspan><tspan dy="3" font-size="74%" font-style="italic">ij</tspan></text>
+  <text x="357" y="16">logits <tspan font-style="italic">L</tspan> from the block</text>
+  <text x="347" y="84.8" text-anchor="middle">Logit readback  Σ<tspan dy="3" font-size="74%" font-style="italic">h</tspan><tspan dy="-3"> </tspan><tspan font-style="italic">L</tspan><tspan dy="3" font-size="74%" font-style="italic">ij</tspan><tspan dy="-7.5" font-size="74%" font-style="italic">h</tspan><tspan dy="4.5"> </tspan><tspan font-style="italic">o</tspan><tspan dy="-4.5" font-size="74%" font-style="italic">h</tspan></text>
+  <text x="196" y="138">Triplet attention</text>
+  <text x="108" y="138.8" text-anchor="middle">rms</text>
+  <text x="218" y="232.2" text-anchor="middle"><tspan font-style="italic">i</tspan></text>
+  <text x="318" y="232.2" text-anchor="middle"><tspan font-style="italic">j</tspan></text>
+  <text x="268" y="178.2" text-anchor="middle"><tspan font-style="italic">k</tspan></text>
+  <text x="234" y="201" text-anchor="end"><tspan font-style="italic">A</tspan></text>
+  <text x="302" y="201"><tspan font-style="italic">v</tspan></text>
+  <text x="268" y="264" text-anchor="middle">Σ<tspan dy="3" font-size="74%" font-style="italic">k</tspan><tspan dy="-3"> </tspan><tspan font-style="italic">A</tspan><tspan dy="3" font-size="74%" font-style="italic">ik</tspan><tspan dy="-3"> </tspan><tspan font-style="italic">v</tspan><tspan dy="3" font-size="74%" font-style="italic">kj</tspan></text>
+  <text x="378" y="232.2" text-anchor="middle"><tspan font-style="italic">i</tspan></text>
+  <text x="478" y="232.2" text-anchor="middle"><tspan font-style="italic">j</tspan></text>
+  <text x="428" y="178.2" text-anchor="middle"><tspan font-style="italic">k</tspan></text>
+  <text x="394" y="201" text-anchor="end"><tspan font-style="italic">A</tspan>′</text>
+  <text x="462" y="201"><tspan font-style="italic">v</tspan>′</text>
+  <text x="428" y="264" text-anchor="middle">Σ<tspan dy="3" font-size="74%" font-style="italic">k</tspan><tspan dy="-3"> </tspan><tspan font-style="italic">A</tspan>′<tspan dy="3" font-size="74%" font-style="italic">ki</tspan><tspan dy="-3"> </tspan><tspan font-style="italic">v</tspan>′<tspan dy="3" font-size="74%" font-style="italic">jk</tspan></text>
+  <text x="196" y="325">Edge FFN (ReLU)</text>
+  <text x="196" y="345">reads <tspan font-style="italic">e</tspan><tspan dy="3" font-size="74%" font-style="italic">ij</tspan><tspan dy="-3"> and its transpose </tspan><tspan font-style="italic">e</tspan><tspan dy="3" font-size="74%" font-style="italic">ji</tspan></text>
+  <text x="108" y="318.8" text-anchor="middle">rms</text>
+  <text x="40" y="387.8" text-anchor="middle">rms</text>
+  <text x="52" y="420">to next block</text>
+</svg>

@@ -5,7 +5,7 @@ description: |
 author:
   - name: selena
 date: July 14, 2025
-field: ml
+field: computer chess
 output:
   distill::distill_article:
     anchor_sections: false

@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="610" height="366" viewBox="0 0 610 366" role="img" data-themed="true">
+  <title>BT6 square embedding</title>
+  <desc>Followed for one square. Its 112 input numbers are joined with a position code, which a linear map of the first 12 planes, the pieces on the whole board, gives for each of the 64 squares. The joined vector passes a linear layer with activation, a LayerNorm, a learned scale m and shift s, and a gated feed-forward layer scaled by c and added back, then a last LayerNorm. The result is one row of x, 64 by d, which goes to block 0.</desc>
+
+  <path class="wire" d="M78 60L111.6 60"/>
+  <path class="wire" d="M262 60L297.6 60"/>
+  <path class="wire" d="M36 94L36 134.6"/>
+  <path class="wire" d="M69 174L105.6 174"/>
+  <path class="wire" d="M174 174L201.6 174"/>
+  <path class="wire" d="M256 170.5L293.6 170.5"/>
+  <path class="wire" d="M372 170.5L478 170.5Q484 170.5 484 164.5L484 74.4"/>
+  <path class="wire" d="M520 60L554 60Q560 60 560 66L560 230Q560 236 554 236L54 236Q48 236 48 242L48 263.6"/>
+  <path class="wire" d="M82 294L101.6 294"/>
+  <path class="wire" d="M144 294L159.6 294"/>
+  <path class="wire" d="M182 294L197.6 294"/>
+  <path class="wire" d="M174 324L174 308.4"/>
+  <path class="wire" d="M212 324L212 308.4"/>
+  <path class="wire" d="M220 294L341.6 294"/>
+  <path class="wire" d="M240 294L240 336.2Q240 342 245.8 342L251.6 342"/>
+  <path class="wire" d="M338 342L350 342Q356 342 356 336L356 308.4"/>
+  <path class="wire" d="M364 294L377.6 294"/>
+  <path class="wire" d="M420 294L439.6 294"/>
+  <path class="stream" d="M510 294L529.1 294"/>
+
+  <path class="head" d="M118 60L111 63L111 57z"/>
+  <path class="head" d="M304 60L297 63L297 57z"/>
+  <path class="head" d="M36 141L33 134L39 134z"/>
+  <path class="head" d="M112 174L105 177L105 171z"/>
+  <path class="head" d="M208 174L201 177L201 171z"/>
+  <path class="head" d="M300 170.5L293 173.5L293 167.5z"/>
+  <path class="head" d="M484 68L487 75L481 75z"/>
+  <path class="head" d="M48 270L45 263L51 263z"/>
+  <path class="head" d="M108 294L101 297L101 291z"/>
+  <path class="head" d="M166 294L159 297L159 291z"/>
+  <path class="head" d="M204 294L197 297L197 291z"/>
+  <path class="head" d="M174 302L177 309L171 309z"/>
+  <path class="head" d="M212 302L215 309L209 309z"/>
+  <path class="head" d="M348 294L341 297L341 291z"/>
+  <path class="head" d="M258 342L251 345L251 339z"/>
+  <path class="head" d="M356 302L359 309L353 309z"/>
+  <path class="head" d="M384 294L377 297L377 291z"/>
+  <path class="head" d="M446 294L439 297L439 291z"/>
+  <path class="head" d="M538 294L528.5 298.6L528.5 289.4z"/>
+
+  <rect class="sheet" x="15" y="25" width="60" height="60"/>
+  <rect class="sheet" x="12" y="28" width="60" height="60"/>
+  <rect class="sheet" x="9" y="31" width="60" height="60"/>
+  <rect class="light board" x="6" y="34" width="60" height="60"/>
+  <path class="dark" d="M13.5 34h7.5v7.5h-7.5zM28.5 34h7.5v7.5h-7.5zM43.5 34h7.5v7.5h-7.5zM58.5 34h7.5v7.5h-7.5zM6 41.5h7.5v7.5h-7.5zM21 41.5h7.5v7.5h-7.5zM36 41.5h7.5v7.5h-7.5zM51 41.5h7.5v7.5h-7.5zM13.5 49h7.5v7.5h-7.5zM28.5 49h7.5v7.5h-7.5zM43.5 49h7.5v7.5h-7.5zM58.5 49h7.5v7.5h-7.5zM6 56.5h7.5v7.5h-7.5zM21 56.5h7.5v7.5h-7.5zM36 56.5h7.5v7.5h-7.5zM51 56.5h7.5v7.5h-7.5zM13.5 64h7.5v7.5h-7.5zM28.5 64h7.5v7.5h-7.5zM43.5 64h7.5v7.5h-7.5zM58.5 64h7.5v7.5h-7.5zM6 71.5h7.5v7.5h-7.5zM21 71.5h7.5v7.5h-7.5zM36 71.5h7.5v7.5h-7.5zM51 71.5h7.5v7.5h-7.5zM13.5 79h7.5v7.5h-7.5zM28.5 79h7.5v7.5h-7.5zM43.5 79h7.5v7.5h-7.5zM58.5 79h7.5v7.5h-7.5zM6 86.5h7.5v7.5h-7.5zM21 86.5h7.5v7.5h-7.5zM36 86.5h7.5v7.5h-7.5zM51 86.5h7.5v7.5h-7.5z"/>
+  <rect class="frame" x="6" y="34" width="60" height="60"/>
+  <rect class="solid" x="51" y="56.5" width="7.5" height="7.5"/>
+  <rect class="val" x="118" y="52" width="12" height="16" fill-opacity="0.49"/>
+  <rect class="val" x="130" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="142" y="52" width="12" height="16" fill-opacity="0.54"/>
+  <rect class="val" x="154" y="52" width="12" height="16" fill-opacity="0.26"/>
+  <rect class="val" x="166" y="52" width="12" height="16" fill-opacity="0.65"/>
+  <rect class="val" x="178" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="190" y="52" width="12" height="16" fill-opacity="0.18"/>
+  <rect class="val" x="202" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="214" y="52" width="12" height="16" fill-opacity="0.95"/>
+  <rect class="val" x="226" y="52" width="12" height="16" fill-opacity="0.67"/>
+  <rect class="val" x="238" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="250" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="304" y="52" width="12" height="16" fill-opacity="0.49"/>
+  <rect class="val" x="316" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="328" y="52" width="12" height="16" fill-opacity="0.54"/>
+  <rect class="val" x="340" y="52" width="12" height="16" fill-opacity="0.26"/>
+  <rect class="val" x="352" y="52" width="12" height="16" fill-opacity="0.65"/>
+  <rect class="val" x="364" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="376" y="52" width="12" height="16" fill-opacity="0.18"/>
+  <rect class="val" x="388" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="400" y="52" width="12" height="16" fill-opacity="0.95"/>
+  <rect class="val" x="412" y="52" width="12" height="16" fill-opacity="0.67"/>
+  <rect class="val" x="424" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="436" y="52" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="448" y="52" width="12" height="16" fill-opacity="0.26"/>
+  <rect class="val" x="460" y="52" width="12" height="16" fill-opacity="0.31"/>
+  <rect class="val" x="472" y="52" width="12" height="16" fill-opacity="0.13"/>
+  <rect class="val" x="484" y="52" width="12" height="16" fill-opacity="0.5"/>
+  <rect class="val" x="496" y="52" width="12" height="16" fill-opacity="0.48"/>
+  <rect class="val" x="508" y="52" width="12" height="16" fill-opacity="0.83"/>
+  <rect class="sheet" x="9" y="141" width="60" height="60"/>
+  <rect class="light board" x="6" y="144" width="60" height="60"/>
+  <path class="dark" d="M13.5 144h7.5v7.5h-7.5zM28.5 144h7.5v7.5h-7.5zM43.5 144h7.5v7.5h-7.5zM58.5 144h7.5v7.5h-7.5zM6 151.5h7.5v7.5h-7.5zM21 151.5h7.5v7.5h-7.5zM36 151.5h7.5v7.5h-7.5zM51 151.5h7.5v7.5h-7.5zM13.5 159h7.5v7.5h-7.5zM28.5 159h7.5v7.5h-7.5zM43.5 159h7.5v7.5h-7.5zM58.5 159h7.5v7.5h-7.5zM6 166.5h7.5v7.5h-7.5zM21 166.5h7.5v7.5h-7.5zM36 166.5h7.5v7.5h-7.5zM51 166.5h7.5v7.5h-7.5zM13.5 174h7.5v7.5h-7.5zM28.5 174h7.5v7.5h-7.5zM43.5 174h7.5v7.5h-7.5zM58.5 174h7.5v7.5h-7.5zM6 181.5h7.5v7.5h-7.5zM21 181.5h7.5v7.5h-7.5zM36 181.5h7.5v7.5h-7.5zM51 181.5h7.5v7.5h-7.5zM13.5 189h7.5v7.5h-7.5zM28.5 189h7.5v7.5h-7.5zM43.5 189h7.5v7.5h-7.5zM58.5 189h7.5v7.5h-7.5zM6 196.5h7.5v7.5h-7.5zM21 196.5h7.5v7.5h-7.5zM36 196.5h7.5v7.5h-7.5zM51 196.5h7.5v7.5h-7.5z"/>
+  <rect class="frame" x="6" y="144" width="60" height="60"/>
+  <rect class="occ" x="6" y="144" width="7.5" height="7.5"/>
+  <rect class="occ" x="21" y="144" width="7.5" height="7.5"/>
+  <rect class="occ" x="28.5" y="144" width="7.5" height="7.5"/>
+  <rect class="occ" x="43.5" y="144" width="7.5" height="7.5"/>
+  <rect class="occ" x="51" y="144" width="7.5" height="7.5"/>
+  <rect class="occ" x="6" y="151.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="13.5" y="151.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="21" y="151.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="43.5" y="151.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="51" y="151.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="58.5" y="151.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="21" y="159" width="7.5" height="7.5"/>
+  <rect class="occ" x="43.5" y="159" width="7.5" height="7.5"/>
+  <rect class="occ" x="28.5" y="166.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="51" y="166.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="28.5" y="174" width="7.5" height="7.5"/>
+  <rect class="occ" x="28.5" y="181.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="43.5" y="181.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="6" y="189" width="7.5" height="7.5"/>
+  <rect class="occ" x="13.5" y="189" width="7.5" height="7.5"/>
+  <rect class="occ" x="21" y="189" width="7.5" height="7.5"/>
+  <rect class="occ" x="43.5" y="189" width="7.5" height="7.5"/>
+  <rect class="occ" x="51" y="189" width="7.5" height="7.5"/>
+  <rect class="occ" x="58.5" y="189" width="7.5" height="7.5"/>
+  <rect class="occ" x="6" y="196.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="28.5" y="196.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="36" y="196.5" width="7.5" height="7.5"/>
+  <rect class="occ" x="51" y="196.5" width="7.5" height="7.5"/>
+  <rect class="box" x="112" y="161" width="62" height="26" rx="3"/>
+  <rect class="light" x="208" y="146" width="48" height="56"/>
+  <path class="grid" d="M216 146v56M224 146v56M232 146v56M240 146v56M248 146v56M208 153h48M208 160h48M208 167h48M208 174h48M208 181h48M208 188h48M208 195h48"/>
+  <rect class="frame" x="208" y="146" width="48" height="56"/>
+  <rect class="val" x="208" y="167" width="8" height="7" fill-opacity="0.27"/>
+  <rect class="val" x="216" y="167" width="8" height="7" fill-opacity="0.32"/>
+  <rect class="val" x="224" y="167" width="8" height="7" fill-opacity="0.1"/>
+  <rect class="val" x="232" y="167" width="8" height="7" fill-opacity="0.55"/>
+  <rect class="val" x="240" y="167" width="8" height="7" fill-opacity="0.53"/>
+  <rect class="val" x="248" y="167" width="8" height="7" fill-opacity="0.95"/>
+  <rect class="val" x="300" y="162.5" width="12" height="16" fill-opacity="0.27"/>
+  <rect class="val" x="312" y="162.5" width="12" height="16" fill-opacity="0.32"/>
+  <rect class="val" x="324" y="162.5" width="12" height="16" fill-opacity="0.1"/>
+  <rect class="val" x="336" y="162.5" width="12" height="16" fill-opacity="0.55"/>
+  <rect class="val" x="348" y="162.5" width="12" height="16" fill-opacity="0.53"/>
+  <rect class="val" x="360" y="162.5" width="12" height="16" fill-opacity="0.95"/>
+  <rect class="box" x="14" y="270" width="68" height="48" rx="3"/>
+  <rect class="box" x="108" y="281" width="36" height="26" rx="3"/>
+  <circle class="op" cx="174" cy="294" r="8"/>
+  <path class="sign" d="M170.9 290.9l6.2 6.2M170.9 297.1l6.2 -6.2"/>
+  <circle class="op" cx="212" cy="294" r="8"/>
+  <path class="sign" d="M207.6 294h8.8M212 289.6v8.8"/>
+  <circle class="dot" cx="240" cy="294" r="2.6"/>
+  <rect class="box" x="258" y="329" width="80" height="26" rx="3"/>
+  <circle class="op" cx="356" cy="294" r="8"/>
+  <path class="sign" d="M351.6 294h8.8M356 289.6v8.8"/>
+  <rect class="box" x="384" y="281" width="36" height="26" rx="3"/>
+  <rect class="light" x="446" y="266" width="64" height="64"/>
+  <path class="grid" d="M454 266v64M462 266v64M470 266v64M478 266v64M486 266v64M494 266v64M502 266v64M446 274h64M446 282h64M446 290h64M446 298h64M446 306h64M446 314h64M446 322h64"/>
+  <rect class="frame" x="446" y="266" width="64" height="64"/>
+  <rect class="val" x="446" y="290" width="8" height="8" fill-opacity="0.38"/>
+  <rect class="val" x="454" y="290" width="8" height="8" fill-opacity="0.53"/>
+  <rect class="val" x="462" y="290" width="8" height="8" fill-opacity="0.36"/>
+  <rect class="val" x="470" y="290" width="8" height="8" fill-opacity="0.55"/>
+  <rect class="val" x="478" y="290" width="8" height="8" fill-opacity="0.31"/>
+  <rect class="val" x="486" y="290" width="8" height="8" fill-opacity="0.1"/>
+  <rect class="val" x="494" y="290" width="8" height="8" fill-opacity="0.95"/>
+  <rect class="val" x="502" y="290" width="8" height="8" fill-opacity="0.95"/>
+
+  <text x="6" y="15">112 planes</text>
+  <text class="note" x="190" y="43" text-anchor="middle">one square, 112 numbers</text>
+  <text class="note" x="412" y="43" text-anchor="middle">joined</text>
+  <text x="46" y="119">first 12: piece planes</text>
+  <text x="143" y="178.8" text-anchor="middle">Linear</text>
+  <text class="note" x="143" y="206" text-anchor="middle">whole board</text>
+  <text class="note" x="232" y="219" text-anchor="middle">64 codes</text>
+  <text class="note" x="336" y="154" text-anchor="middle">position code</text>
+  <text x="48" y="290.3" text-anchor="middle">Linear</text>
+  <text x="48" y="307.3" text-anchor="middle">+ act.</text>
+  <text x="126" y="298.8" text-anchor="middle">LN</text>
+  <text x="174" y="336" text-anchor="middle"><tspan font-style="italic">m</tspan></text>
+  <text x="212" y="336" text-anchor="middle"><tspan font-style="italic">s</tspan></text>
+  <text class="note" x="193" y="354" text-anchor="middle">input gate</text>
+  <text x="298" y="346.8" text-anchor="middle">Gated FFN</text>
+  <text x="363" y="328">× <tspan font-style="italic">c</tspan></text>
+  <text x="402" y="298.8" text-anchor="middle">LN</text>
+  <text x="446" y="257"><tspan font-style="italic">x</tspan></text>
+  <text class="note" x="460" y="257">64 × <tspan font-style="italic">d</tspan></text>
+  <text x="543" y="298.5">to block 0</text>
+</svg>

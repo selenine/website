@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="610" height="404" viewBox="0 0 610 404" role="img" data-themed="true">
+  <title>BT6 pair embedding</title>
+  <desc>Followed for one pair of squares, i = g5 and j = f6. Of the 34 relations, two hold for it, attacks and pin ray reversed; each picks its learned vector from the table P. The offset between the squares, minus one rank and plus one file, picks a vector from the 15 by 15 table T. The three vectors are added and rms-normalised. This is done twice, with separate P and T: once for the pair stream Z, which is fixed and read by every block and the policy head, and once for e0, the start of the edge stream.</desc>
+  <defs>
+    <path id="bt6-pe-r" d="M0.214 -0.772V-0.835H-0.213V-0.772ZM0.263 -0.121V-0.195H-0.262V-0.121ZM-0.094 -0.997H0.09V-0.894H0.204V-0.997H0.384V-0.889H0.308V-0.793L0.246 -0.693V-0.303L0.308 -0.204V-0.109H0.384V0H-0.384V-0.109H-0.308V-0.204L-0.246 -0.305H-0.245V-0.693H-0.246L-0.308 -0.793V-0.889H-0.384V-0.997H-0.208V-0.894H-0.094ZM0.348 -0.037V-0.074H-0.347V-0.037Z"/>
+    <path id="bt6-pe-b" d="M-0.156 -0.343Q-0.156 -0.383 -0.135 -0.418Q-0.129 -0.429 -0.122 -0.439Q-0.162 -0.464 -0.186 -0.506Q-0.213 -0.554 -0.214 -0.607V-0.61Q-0.213 -0.663 -0.186 -0.712Q-0.157 -0.762 -0.105 -0.79Q-0.087 -0.799 -0.067 -0.806Q-0.084 -0.818 -0.095 -0.837Q-0.11 -0.863 -0.11 -0.891Q-0.11 -0.919 -0.095 -0.944Q-0.08 -0.969 -0.054 -0.983Q-0.028 -0.997 0 -0.997Q0.027 -0.997 0.053 -0.983Q0.079 -0.969 0.094 -0.944Q0.109 -0.919 0.109 -0.891Q0.109 -0.863 0.095 -0.837Q0.085 -0.818 0.067 -0.805Q0.086 -0.799 0.105 -0.79Q0.157 -0.762 0.186 -0.712Q0.214 -0.663 0.215 -0.61V-0.607Q0.214 -0.554 0.186 -0.506Q0.161 -0.465 0.123 -0.439Q0.13 -0.429 0.135 -0.418Q0.156 -0.383 0.156 -0.343Q0.156 -0.304 0.135 -0.268L0.32 0H-0.32L-0.139 -0.269Q-0.156 -0.305 -0.156 -0.343ZM0.039 -0.492V-0.575H0.154V-0.647H0.039V-0.729H-0.039V-0.647H-0.154V-0.575H-0.039V-0.492Z"/>
+    <path id="bt6-pe-q" d="M-0.39 -0.679Q-0.453 -0.681 -0.461 -0.744Q-0.461 -0.763 -0.452 -0.78Q-0.442 -0.797 -0.424 -0.806Q-0.406 -0.815 -0.387 -0.815Q-0.368 -0.815 -0.35 -0.806Q-0.332 -0.797 -0.323 -0.78Q-0.313 -0.763 -0.313 -0.744Q-0.316 -0.701 -0.354 -0.687L-0.195 -0.349L-0.229 -0.817Q-0.285 -0.817 -0.297 -0.879Q-0.297 -0.898 -0.287 -0.915Q-0.277 -0.931 -0.26 -0.941Q-0.242 -0.95 -0.221 -0.95Q-0.203 -0.95 -0.185 -0.941Q-0.167 -0.931 -0.158 -0.915Q-0.148 -0.898 -0.148 -0.879Q-0.149 -0.849 -0.18 -0.827L-0.054 -0.328L-0.025 -0.875Q-0.07 -0.895 -0.071 -0.927Q-0.071 -0.945 -0.061 -0.963Q-0.051 -0.98 -0.034 -0.989Q-0.016 -0.997 0.002 -0.997Q0.021 -0.997 0.039 -0.989Q0.057 -0.98 0.067 -0.963Q0.077 -0.945 0.077 -0.927Q0.075 -0.891 0.03 -0.875L0.055 -0.327L0.179 -0.82Q0.148 -0.851 0.148 -0.879Q0.148 -0.897 0.158 -0.914Q0.167 -0.931 0.185 -0.941Q0.203 -0.95 0.221 -0.95Q0.241 -0.95 0.259 -0.941Q0.277 -0.931 0.287 -0.914Q0.297 -0.897 0.297 -0.879Q0.289 -0.823 0.232 -0.812L0.171 -0.349L0.342 -0.693Q0.313 -0.715 0.313 -0.744Q0.313 -0.763 0.323 -0.78Q0.333 -0.797 0.35 -0.806Q0.368 -0.815 0.387 -0.815Q0.407 -0.815 0.424 -0.806Q0.442 -0.797 0.452 -0.78Q0.461 -0.763 0.461 -0.744Q0.453 -0.681 0.387 -0.681L0.28 -0.373V0H-0.294V-0.373ZM0.242 -0.237V-0.289H-0.243V-0.237ZM0.242 -0.039V-0.091H-0.243V-0.039Z"/>
+    <path id="bt6-pe-k" d="M-0.047 -0.645Q-0.046 -0.647 -0.045 -0.649Q-0.068 -0.677 -0.102 -0.696Q-0.151 -0.723 -0.203 -0.723Q-0.255 -0.723 -0.304 -0.696Q-0.353 -0.669 -0.381 -0.62Q-0.409 -0.57 -0.409 -0.517Q-0.409 -0.463 -0.382 -0.414Q-0.355 -0.365 -0.305 -0.339Q-0.291 -0.329 -0.275 -0.324H-0.047ZM0.047 -0.324H0.275Q0.291 -0.329 0.306 -0.339Q0.355 -0.365 0.382 -0.414Q0.409 -0.463 0.409 -0.517Q0.409 -0.57 0.382 -0.62Q0.354 -0.669 0.305 -0.696Q0.256 -0.723 0.203 -0.723Q0.152 -0.723 0.103 -0.696Q0.068 -0.677 0.045 -0.649Q0.047 -0.647 0.047 -0.645ZM-0.252 -0.255V-0.053H0.253V-0.255ZM-0.307 0V-0.255Q-0.335 -0.264 -0.36 -0.279Q-0.406 -0.315 -0.442 -0.38Q-0.478 -0.445 -0.478 -0.517Q-0.478 -0.589 -0.441 -0.654Q-0.405 -0.72 -0.339 -0.755Q-0.273 -0.791 -0.203 -0.791Q-0.15 -0.791 -0.099 -0.77V-0.771Q-0.099 -0.795 -0.087 -0.816Q-0.075 -0.837 -0.054 -0.849Q-0.045 -0.854 -0.035 -0.857V-0.893H-0.107V-0.939H-0.035V-0.997H0.035V-0.939H0.107V-0.893H0.035V-0.857Q0.046 -0.854 0.055 -0.849Q0.075 -0.837 0.088 -0.816Q0.1 -0.795 0.1 -0.771V-0.77Q0.151 -0.791 0.203 -0.791Q0.273 -0.791 0.339 -0.755Q0.405 -0.72 0.441 -0.654Q0.478 -0.589 0.478 -0.517Q0.478 -0.445 0.442 -0.38Q0.406 -0.315 0.361 -0.279Q0.335 -0.264 0.307 -0.255V0ZM-0.062 -0.766Q-0.062 -0.749 -0.054 -0.735Q-0.045 -0.721 -0.03 -0.712Q-0.015 -0.704 0 -0.704Q0.016 -0.704 0.031 -0.712Q0.046 -0.721 0.054 -0.735Q0.062 -0.749 0.062 -0.766Q0.062 -0.782 0.054 -0.797Q0.046 -0.812 0.031 -0.82Q0.016 -0.827 0 -0.827Q-0.015 -0.827 -0.03 -0.82Q-0.045 -0.812 -0.054 -0.797Q-0.062 -0.782 -0.062 -0.766ZM0.218 -0.221V-0.087H-0.217V-0.221ZM-0.08 -0.358H-0.267Q-0.279 -0.363 -0.29 -0.371Q-0.331 -0.393 -0.353 -0.433Q-0.375 -0.473 -0.375 -0.518Q-0.375 -0.562 -0.352 -0.603Q-0.329 -0.644 -0.29 -0.666Q-0.25 -0.689 -0.207 -0.689Q-0.166 -0.689 -0.125 -0.667Q-0.098 -0.651 -0.079 -0.627Q-0.08 -0.625 -0.08 -0.624ZM0.081 -0.624Q0.081 -0.625 0.079 -0.627Q0.099 -0.651 0.126 -0.667Q0.167 -0.689 0.207 -0.689Q0.251 -0.689 0.29 -0.666Q0.33 -0.644 0.353 -0.603Q0.375 -0.562 0.375 -0.518Q0.375 -0.473 0.353 -0.433Q0.331 -0.393 0.291 -0.371Q0.279 -0.363 0.267 -0.358H0.081Z"/>
+    <path id="bt6-pe-p" d="M-0.402 0Q-0.409 -0.038 -0.409 -0.077Q-0.409 -0.183 -0.354 -0.281Q-0.299 -0.379 -0.202 -0.431Q-0.176 -0.445 -0.15 -0.455Q-0.17 -0.474 -0.184 -0.499Q-0.212 -0.549 -0.212 -0.604Q-0.212 -0.659 -0.183 -0.71Q-0.155 -0.76 -0.104 -0.788Q-0.086 -0.797 -0.066 -0.804Q-0.084 -0.817 -0.094 -0.836Q-0.109 -0.862 -0.109 -0.89Q-0.109 -0.918 -0.094 -0.944Q-0.08 -0.969 -0.054 -0.983Q-0.028 -0.997 -0 -0.997Q0.026 -0.997 0.052 -0.983Q0.078 -0.969 0.093 -0.944Q0.108 -0.918 0.108 -0.89Q0.108 -0.862 0.094 -0.836Q0.083 -0.817 0.066 -0.803Q0.084 -0.797 0.104 -0.788Q0.154 -0.76 0.183 -0.71Q0.212 -0.659 0.212 -0.604Q0.212 -0.549 0.184 -0.499Q0.17 -0.474 0.15 -0.455Q0.175 -0.444 0.2 -0.431Q0.298 -0.379 0.354 -0.281Q0.409 -0.183 0.409 -0.077Q0.409 -0.038 0.401 0Z"/>
+    <path id="bt6-pe-n" d="M-0.085 -0.836Q-0.061 -0.851 -0.061 -0.877Q-0.061 -0.894 -0.071 -0.913Q-0.081 -0.932 -0.081 -0.947Q-0.081 -0.977 -0.042 -0.997Q0.015 -0.943 0.02 -0.914Q0.025 -0.884 0.025 -0.875Q0.025 -0.844 0.002 -0.836H0.005Q0.005 -0.835 0.003 -0.835Q0.361 -0.609 0.391 0H-0.256Q-0.265 -0.037 -0.265 -0.076Q-0.265 -0.183 -0.13 -0.277Q0.005 -0.371 0.005 -0.447Q0.005 -0.452 0.005 -0.457Q-0.039 -0.345 -0.117 -0.345Q-0.117 -0.345 -0.124 -0.345Q-0.184 -0.248 -0.253 -0.248Q-0.255 -0.248 -0.257 -0.248L-0.225 -0.317L-0.297 -0.264Q-0.373 -0.283 -0.391 -0.338Q-0.332 -0.491 -0.332 -0.617Q-0.332 -0.635 -0.333 -0.653Q-0.301 -0.725 -0.235 -0.795Q-0.233 -0.801 -0.233 -0.807Q-0.233 -0.826 -0.248 -0.835Q-0.263 -0.843 -0.263 -0.867Q-0.263 -0.891 -0.25 -0.935Q-0.181 -0.917 -0.143 -0.836ZM-0.257 -0.666V-0.655Q-0.254 -0.635 -0.249 -0.635H-0.235Q-0.189 -0.635 -0.189 -0.668Q-0.189 -0.691 -0.16 -0.723H-0.164Q-0.228 -0.723 -0.253 -0.68ZM-0.329 -0.366V-0.35Q-0.329 -0.331 -0.311 -0.331H-0.304Q-0.256 -0.341 -0.256 -0.376L-0.261 -0.399Q-0.302 -0.399 -0.329 -0.366ZM0.003 -0.783 0.037 -0.723Q0.287 -0.544 0.291 -0.035H0.343Q0.313 -0.601 0.003 -0.783Z"/>
+  </defs>
+
+  <path class="wire" d="M111 46L123.6 46"/>
+  <path class="wire" d="M92 76L105 76Q111 76 111 70L111 14Q111 8 117 8L547 8Q553 8 553 14L553 32.6"/>
+  <path class="wire" d="M135 124L135 183.6"/>
+  <path class="wire" d="M375 124L375 183.6"/>
+  <path class="wire" d="M559 129L559 183.6"/>
+  <path class="wire" d="M135 205L135 234Q135 240 141 240L360.6 240"/>
+  <path class="wire" d="M559 205L559 234Q559 240 553 240L389.4 240"/>
+  <path class="wire" d="M375 205L375 225.6"/>
+  <path class="wire" d="M375 248L375 259.6"/>
+  <path class="wire" d="M375 292L375 310"/>
+  <path class="rel" d="M375 310L98 310Q92 310 92 316L92 327.1"/>
+
+  <path class="edge" d="M375 310L426 310Q432 310 432 316L432 325.1"/>
+
+  <path class="head" d="M130 46L123 49L123 43z"/>
+  <path class="head" d="M553 39L550 32L556 32z"/>
+  <path class="head" d="M135 190L132 183L138 183z"/>
+  <path class="head" d="M375 190L372 183L378 183z"/>
+  <path class="head" d="M559 190L556 183L562 183z"/>
+  <path class="head" d="M367 240L360 243L360 237z"/>
+  <path class="head" d="M383 240L390 237L390 243z"/>
+  <path class="head" d="M375 232L372 225L378 225z"/>
+  <path class="head" d="M375 266L372 259L378 259z"/>
+  <path class="headr" d="M92 334L88.7 326.5L95.3 326.5z"/>
+  <path class="heade" d="M432 334L427.4 324.5L436.6 324.5z"/>
+
+  <rect class="light board" x="4" y="32" width="88" height="88"/>
+  <path class="dark" d="M15 32h11v11h-11zM37 32h11v11h-11zM59 32h11v11h-11zM81 32h11v11h-11zM4 43h11v11h-11zM26 43h11v11h-11zM48 43h11v11h-11zM70 43h11v11h-11zM15 54h11v11h-11zM37 54h11v11h-11zM59 54h11v11h-11zM81 54h11v11h-11zM4 65h11v11h-11zM26 65h11v11h-11zM48 65h11v11h-11zM70 65h11v11h-11zM15 76h11v11h-11zM37 76h11v11h-11zM59 76h11v11h-11zM81 76h11v11h-11zM4 87h11v11h-11zM26 87h11v11h-11zM48 87h11v11h-11zM70 87h11v11h-11zM15 98h11v11h-11zM37 98h11v11h-11zM59 98h11v11h-11zM81 98h11v11h-11zM4 109h11v11h-11zM26 109h11v11h-11zM48 109h11v11h-11zM70 109h11v11h-11z"/>
+  <rect class="frame" x="4" y="32" width="88" height="88"/>
+  <rect class="hit" x="59" y="54" width="11" height="11"/>
+  <use class="black heavy" href="#bt6-pe-r" transform="translate(9.5 41.68) scale(8.36)"/>
+  <use class="black" href="#bt6-pe-b" transform="translate(31.5 41.68) scale(8.36)"/>
+  <use class="black heavy" href="#bt6-pe-q" transform="translate(42.5 41.68) scale(8.36)"/>
+  <use class="black heavy" href="#bt6-pe-r" transform="translate(64.5 41.68) scale(8.36)"/>
+  <use class="black heavy" href="#bt6-pe-k" transform="translate(75.5 41.68) scale(8.36)"/>
+  <use class="black" href="#bt6-pe-p" transform="translate(9.5 51.91) scale(6.82)"/>
+  <use class="black" href="#bt6-pe-p" transform="translate(20.5 51.91) scale(6.82)"/>
+  <use class="black" href="#bt6-pe-p" transform="translate(31.5 51.91) scale(6.82)"/>
+  <use class="black" href="#bt6-pe-p" transform="translate(64.5 51.91) scale(6.82)"/>
+  <use class="black" href="#bt6-pe-p" transform="translate(75.5 51.91) scale(6.82)"/>
+  <use class="black" href="#bt6-pe-p" transform="translate(86.5 51.91) scale(6.82)"/>
+  <use class="black" href="#bt6-pe-n" transform="translate(31.5 63.68) scale(8.36)"/>
+  <use class="black" href="#bt6-pe-n" transform="translate(64.5 63.68) scale(8.36)"/>
+  <use class="black" href="#bt6-pe-p" transform="translate(42.5 73.91) scale(6.82)"/>
+  <use class="white" href="#bt6-pe-b" transform="translate(75.5 74.68) scale(8.36)"/>
+  <use class="white" href="#bt6-pe-p" transform="translate(42.5 84.91) scale(6.82)"/>
+  <use class="white" href="#bt6-pe-b" transform="translate(42.5 96.68) scale(8.36)"/>
+  <use class="white" href="#bt6-pe-n" transform="translate(64.5 96.68) scale(8.36)"/>
+  <use class="white" href="#bt6-pe-p" transform="translate(9.5 106.91) scale(6.82)"/>
+  <use class="white" href="#bt6-pe-p" transform="translate(20.5 106.91) scale(6.82)"/>
+  <use class="white" href="#bt6-pe-p" transform="translate(31.5 106.91) scale(6.82)"/>
+  <use class="white" href="#bt6-pe-p" transform="translate(64.5 106.91) scale(6.82)"/>
+  <use class="white" href="#bt6-pe-p" transform="translate(75.5 106.91) scale(6.82)"/>
+  <use class="white" href="#bt6-pe-p" transform="translate(86.5 106.91) scale(6.82)"/>
+  <use class="white heavy" href="#bt6-pe-r" transform="translate(9.5 118.68) scale(8.36)"/>
+  <use class="white heavy" href="#bt6-pe-q" transform="translate(42.5 118.68) scale(8.36)"/>
+  <use class="white heavy" href="#bt6-pe-r" transform="translate(53.5 118.68) scale(8.36)"/>
+  <use class="white heavy" href="#bt6-pe-k" transform="translate(75.5 118.68) scale(8.36)"/>
+  <circle class="ring" cx="75.5" cy="70.5" r="6.4"/>
+  <circle class="dot" cx="111" cy="46" r="2.6"/>
+  <rect class="light" x="130" y="39" width="340" height="14"/>
+  <rect class="solid" x="130" y="39" width="10" height="14"/>
+  <rect class="solid" x="370" y="39" width="10" height="14"/>
+  <path class="grid" d="M140 39v14M150 39v14M160 39v14M170 39v14M180 39v14M190 39v14M200 39v14M210 39v14M220 39v14M230 39v14M240 39v14M250 39v14M260 39v14M270 39v14M280 39v14M290 39v14M300 39v14M310 39v14M320 39v14M330 39v14M340 39v14M350 39v14M360 39v14M370 39v14M380 39v14M390 39v14M400 39v14M410 39v14M420 39v14M430 39v14M440 39v14M450 39v14M460 39v14"/>
+  <rect class="frame" x="130" y="39" width="340" height="14"/>
+  <rect class="light" x="130" y="60" width="340" height="64"/>
+  <path class="grid" d="M140 60v64M150 60v64M160 60v64M170 60v64M180 60v64M190 60v64M200 60v64M210 60v64M220 60v64M230 60v64M240 60v64M250 60v64M260 60v64M270 60v64M280 60v64M290 60v64M300 60v64M310 60v64M320 60v64M330 60v64M340 60v64M350 60v64M360 60v64M370 60v64M380 60v64M390 60v64M400 60v64M410 60v64M420 60v64M430 60v64M440 60v64M450 60v64M460 60v64M130 68h340M130 76h340M130 84h340M130 92h340M130 100h340M130 108h340M130 116h340"/>
+  <rect class="frame" x="130" y="60" width="340" height="64"/>
+  <rect class="val" x="130" y="60" width="10" height="8" fill-opacity="0.95"/>
+  <rect class="val" x="130" y="68" width="10" height="8" fill-opacity="0.8"/>
+  <rect class="val" x="130" y="76" width="10" height="8" fill-opacity="0.37"/>
+  <rect class="val" x="130" y="84" width="10" height="8" fill-opacity="0.28"/>
+  <rect class="val" x="130" y="92" width="10" height="8" fill-opacity="0.34"/>
+  <rect class="val" x="130" y="100" width="10" height="8" fill-opacity="0.1"/>
+  <rect class="val" x="130" y="108" width="10" height="8" fill-opacity="0.87"/>
+  <rect class="val" x="130" y="116" width="10" height="8" fill-opacity="0.46"/>
+  <rect class="val" x="370" y="60" width="10" height="8" fill-opacity="0.3"/>
+  <rect class="val" x="370" y="68" width="10" height="8" fill-opacity="0.1"/>
+  <rect class="val" x="370" y="76" width="10" height="8" fill-opacity="0.62"/>
+  <rect class="val" x="370" y="84" width="10" height="8" fill-opacity="0.3"/>
+  <rect class="val" x="370" y="92" width="10" height="8" fill-opacity="0.18"/>
+  <rect class="val" x="370" y="100" width="10" height="8" fill-opacity="0.56"/>
+  <rect class="val" x="370" y="108" width="10" height="8" fill-opacity="0.95"/>
+  <rect class="val" x="370" y="116" width="10" height="8" fill-opacity="0.7"/>
+  <rect class="light" x="508" y="39" width="90" height="90"/>
+  <path class="grid" d="M514 39v90M520 39v90M526 39v90M532 39v90M538 39v90M544 39v90M550 39v90M556 39v90M562 39v90M568 39v90M574 39v90M580 39v90M586 39v90M592 39v90M508 45h90M508 51h90M508 57h90M508 63h90M508 69h90M508 75h90M508 81h90M508 87h90M508 93h90M508 99h90M508 105h90M508 111h90M508 117h90M508 123h90"/>
+  <rect class="frame" x="508" y="39" width="90" height="90"/>
+  <rect class="solid" x="556" y="75" width="6" height="6"/>
+  <rect class="val" x="87" y="190" width="12" height="15" fill-opacity="0.95"/>
+  <rect class="val" x="99" y="190" width="12" height="15" fill-opacity="0.8"/>
+  <rect class="val" x="111" y="190" width="12" height="15" fill-opacity="0.37"/>
+  <rect class="val" x="123" y="190" width="12" height="15" fill-opacity="0.28"/>
+  <rect class="val" x="135" y="190" width="12" height="15" fill-opacity="0.34"/>
+  <rect class="val" x="147" y="190" width="12" height="15" fill-opacity="0.1"/>
+  <rect class="val" x="159" y="190" width="12" height="15" fill-opacity="0.87"/>
+  <rect class="val" x="171" y="190" width="12" height="15" fill-opacity="0.46"/>
+  <rect class="val" x="327" y="190" width="12" height="15" fill-opacity="0.3"/>
+  <rect class="val" x="339" y="190" width="12" height="15" fill-opacity="0.1"/>
+  <rect class="val" x="351" y="190" width="12" height="15" fill-opacity="0.62"/>
+  <rect class="val" x="363" y="190" width="12" height="15" fill-opacity="0.3"/>
+  <rect class="val" x="375" y="190" width="12" height="15" fill-opacity="0.18"/>
+  <rect class="val" x="387" y="190" width="12" height="15" fill-opacity="0.56"/>
+  <rect class="val" x="399" y="190" width="12" height="15" fill-opacity="0.95"/>
+  <rect class="val" x="411" y="190" width="12" height="15" fill-opacity="0.7"/>
+  <rect class="val" x="511" y="190" width="12" height="15" fill-opacity="0.16"/>
+  <rect class="val" x="523" y="190" width="12" height="15" fill-opacity="0.55"/>
+  <rect class="val" x="535" y="190" width="12" height="15" fill-opacity="0.67"/>
+  <rect class="val" x="547" y="190" width="12" height="15" fill-opacity="0.91"/>
+  <rect class="val" x="559" y="190" width="12" height="15" fill-opacity="0.6"/>
+  <rect class="val" x="571" y="190" width="12" height="15" fill-opacity="0.1"/>
+  <rect class="val" x="583" y="190" width="12" height="15" fill-opacity="0.95"/>
+  <rect class="val" x="595" y="190" width="12" height="15" fill-opacity="0.14"/>
+  <circle class="op" cx="375" cy="240" r="8"/>
+  <path class="sign" d="M370.6 240h8.8M375 235.6v8.8"/>
+  <rect class="box" x="352" y="266" width="46" height="26" rx="3"/>
+  <circle class="dot" cx="375" cy="310" r="3.4"/>
+  <rect class="light" x="60" y="334" width="64" height="64"/>
+  <path class="grid" d="M68 334v64M76 334v64M84 334v64M92 334v64M100 334v64M108 334v64M116 334v64M60 342h64M60 350h64M60 358h64M60 366h64M60 374h64M60 382h64M60 390h64"/>
+  <rect class="frame" x="60" y="334" width="64" height="64"/>
+  <rect class="solid" x="100" y="350" width="8" height="8"/>
+  <rect class="light" x="400" y="334" width="64" height="64"/>
+  <path class="grid" d="M408 334v64M416 334v64M424 334v64M432 334v64M440 334v64M448 334v64M456 334v64M400 342h64M400 350h64M400 358h64M400 366h64M400 374h64M400 382h64M400 390h64"/>
+  <rect class="frame" x="400" y="334" width="64" height="64"/>
+  <rect class="solid" x="440" y="350" width="8" height="8"/>
+
+  <text x="4" y="22"><tspan font-style="italic">i</tspan> = g5, <tspan font-style="italic">j</tspan> = f6</text>
+  <text x="130" y="29"><tspan font-style="italic">E</tspan><tspan dy="3" font-size="74%" font-style="italic">ij</tspan><tspan dy="-3">: which of the 34 relations hold</tspan></text>
+  <text class="note" x="255" y="146" text-anchor="middle"><tspan font-style="italic">P</tspan>: a learned vector for each relation</text>
+  <text class="note" x="549" y="146" text-anchor="end"><tspan font-style="italic">T</tspan>: a learned vector for each</text>
+  <text class="note" x="549" y="163" text-anchor="end">of the 15 × 15 offsets</text>
+  <text x="144" y="184">attacks</text>
+  <text x="366" y="184" text-anchor="end">pin ray, reversed</text>
+  <text x="550" y="184" text-anchor="end">offset (−1, +1)</text>
+  <text x="375" y="283.8" text-anchor="middle">rms</text>
+  <text class="note" x="245" y="302" text-anchor="middle">separate <tspan font-style="italic">P</tspan>, <tspan font-style="italic">T</tspan> for each</text>
+  <text x="136" y="356"><tspan font-style="italic">Z</tspan></text>
+  <text class="note" x="150" y="356">64 × 64 × <tspan font-style="italic">d</tspan><tspan dy="3" font-size="74%" font-style="italic">z</tspan></text>
+  <text class="note" x="136" y="374">fixed, read by every</text>
+  <text class="note" x="136" y="391">block and the policy head</text>
+  <text x="476" y="356"><tspan font-style="italic">e</tspan><tspan dy="-4.5" font-size="74%">0</tspan></text>
+  <text class="note" x="494" y="356">64 × 64 × <tspan font-style="italic">d</tspan><tspan dy="3" font-size="74%" font-style="italic">e</tspan></text>
+  <text class="note" x="476" y="374">start of the</text>
+  <text class="note" x="476" y="391">edge stream</text>
+</svg>

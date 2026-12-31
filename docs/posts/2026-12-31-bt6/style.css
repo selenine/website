@@ -1,0 +1,285 @@
+/* Architecture diagrams (assets/*.svg). Black and white: what the lines carry is
+   told apart by their stroke. The square stream x is heavy, the edge stream e is
+   as heavy but grey, the static relations E and Z are dashed, and plain steps are
+   thin. Colours come from the theme tokens, so they follow light/dark mode. */
+
+.fig-media svg text {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-variant-numeric: lining-nums;
+}
+
+.fig-media svg .small {
+  font-size: 13px;
+}
+
+.fig-media svg .note {
+  font-size: 13px;
+  fill: var(--muted);
+}
+
+/* lines */
+.fig-media svg .wire,
+.fig-media svg .stream,
+.fig-media svg .rel,
+.fig-media svg .edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.1;
+}
+
+.fig-media svg .stream {
+  stroke-width: 2.5;
+}
+
+.fig-media svg .rel {
+  stroke: var(--muted);
+  stroke-width: 1.3;
+  stroke-dasharray: 4 3;
+}
+
+.fig-media svg .edge {
+  stroke: var(--faint);
+  stroke-width: 2.5;
+}
+
+.fig-media svg .head,
+.fig-media svg .dot,
+.fig-media svg .solid,
+.fig-media svg .loss {
+  fill: var(--ink);
+}
+
+.fig-media svg .heade {
+  fill: var(--faint);
+}
+
+.fig-media svg .headr,
+.fig-media svg .headm,
+.fig-media svg .dotr {
+  fill: var(--muted);
+}
+
+/* boxes, outlined like the lines they belong to */
+.fig-media svg .box {
+  fill: var(--wash);
+  stroke: var(--faint);
+}
+
+.fig-media svg .boxs {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.fig-media svg .boxr {
+  fill: var(--bg);
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.fig-media svg .boxg {
+  fill: var(--bg);
+  stroke: var(--muted);
+}
+
+.fig-media svg .boxe {
+  fill: var(--bg);
+  stroke-width: 2.2;
+}
+
+.fig-media svg .rule {
+  stroke: var(--faint);
+}
+
+.fig-media svg .op {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+.fig-media svg .sign {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+/* grids and vectors; a cell's opacity is its value */
+.fig-media svg .light,
+.fig-media svg .win {
+  fill: var(--bg);
+}
+
+.fig-media svg .sheet {
+  fill: var(--bg);
+  stroke: var(--faint);
+  stroke-width: 0.8;
+}
+
+.fig-media svg .frame {
+  fill: none;
+  stroke: var(--muted);
+}
+
+.fig-media svg .grid {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 0.5;
+}
+
+.fig-media svg .val {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 0.7;
+}
+
+.fig-media svg .mid {
+  fill: var(--faint);
+}
+
+.fig-media svg .band {
+  fill: var(--ink);
+  fill-opacity: 0.15;
+}
+
+.fig-media svg .occ {
+  fill: var(--ink);
+  fill-opacity: 0.6;
+}
+
+/* boards: source squares are ringed, targets outlined, king rings hatched */
+.fig-media svg .dark {
+  fill: var(--rule);
+  fill-opacity: 0.6;
+}
+
+.fig-media svg .hit {
+  fill: var(--faint);
+  fill-opacity: 0.75;
+}
+
+.fig-media svg .target {
+  fill: var(--faint);
+  fill-opacity: 0.6;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.fig-media svg .hatch {
+  stroke: var(--faint);
+  stroke-width: 1.4;
+}
+
+.fig-media svg .ring,
+.fig-media svg .ray {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+}
+
+.fig-media svg .why {
+  stroke-width: 1.8;
+}
+
+.fig-media svg .dash {
+  stroke-dasharray: 4 2.5;
+}
+
+.fig-media svg .m {
+  stroke: var(--muted);
+}
+
+/* pieces are drawn one unit tall and scaled up, strokes included */
+.fig-media svg .white,
+.fig-media svg .black {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 0.07;
+  stroke-linejoin: round;
+}
+
+.fig-media svg .white.heavy {
+  stroke-width: 0.045;
+}
+
+.fig-media svg .black {
+  fill: var(--ink);
+  stroke-width: 0.02;
+}
+
+.fig-media svg .ghost {
+  opacity: 0.35;
+}
+
+/* In dark mode ink is light, so whatever stands for white or black swaps fills to
+   keep its colour: the pieces, the board's squares and the win and loss bars. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fig-media .white,
+  :root:not([data-theme="light"]) .fig-media .win {
+    fill: var(--ink);
+  }
+
+  :root:not([data-theme="light"]) .fig-media .black {
+    fill: var(--bg);
+    stroke-width: 0.07;
+  }
+
+  :root:not([data-theme="light"]) .fig-media .black.heavy {
+    stroke-width: 0.045;
+  }
+
+  :root:not([data-theme="light"]) .fig-media .loss,
+  :root:not([data-theme="light"]) .fig-media .dark {
+    fill: var(--bg);
+  }
+
+  :root:not([data-theme="light"]) .fig-media .dark {
+    fill-opacity: 1;
+  }
+
+  :root:not([data-theme="light"]) .fig-media .board {
+    fill: var(--rule);
+  }
+}
+
+@media screen {
+  :root[data-theme="dark"] .fig-media .white,
+  :root[data-theme="dark"] .fig-media .win {
+    fill: var(--ink);
+  }
+
+  :root[data-theme="dark"] .fig-media .black {
+    fill: var(--bg);
+    stroke-width: 0.07;
+  }
+
+  :root[data-theme="dark"] .fig-media .black.heavy {
+    stroke-width: 0.045;
+  }
+
+  :root[data-theme="dark"] .fig-media .loss,
+  :root[data-theme="dark"] .fig-media .dark {
+    fill: var(--bg);
+  }
+
+  :root[data-theme="dark"] .fig-media .dark {
+    fill-opacity: 1;
+  }
+
+  :root[data-theme="dark"] .fig-media .board {
+    fill: var(--rule);
+  }
+}
+
+/* on a phone, scroll sideways rather than shrink the labels away */
+@media (max-width: 640px) {
+  .post-body .fig-media {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .post-body .fig-media svg {
+    flex: none;
+    max-width: none;
+  }
+}

@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="610" height="700" viewBox="0 0 610 700" role="img" data-themed="true">
+  <title>BT6 encoder block</title>
+  <desc>Attention: the normalised square stream gives Q, K, V and an output gate G. The logits QK-transpose over root d_h gain a term from the attack graph E and one from the pair stream Z, are scaled by t_n, then pass three doors read from the edge state e: an added term, a scale, and, after the softmax, a gate. The logits before the softmax also go to the edge-stream update. The attended values are gated by 2 sigma of G, projected, scaled by alpha and added to the stream. A sigmoid-gated feed-forward layer follows in the same way.</desc>
+
+  <path class="stream" d="M24 2L24 687.1"/>
+  <path class="wire" d="M24 32L77.6 32"/>
+  <path class="wire" d="M212 45L212 52.6"/>
+  <path class="wire" d="M282 85L282 101.6"/>
+  <path class="wire" d="M318 85L318 101.6"/>
+  <path class="wire" d="M300 136L300 151.6"/>
+  <path class="wire" d="M300 174L300 199.6"/>
+  <path class="wire" d="M300 222L300 249.6"/>
+  <path class="wire" d="M300 272L300 293.6"/>
+  <path class="wire" d="M300 316L300 341.6"/>
+  <path class="wire" d="M300 374L300 387.6"/>
+  <path class="wire" d="M300 410L300 418.6"/>
+  <path class="wire" d="M300 451L300 465.6"/>
+  <path class="wire" d="M300 488L300 495.6"/>
+  <path class="rel" d="M262 166L285.1 166"/>
+  <path class="rel" d="M262 214L285.1 214"/>
+  <path class="wire" d="M300 334L385.6 334"/>
+  <path class="wire" d="M126 85L126 432Q126 438 132 438L261.6 438"/>
+  <path class="wire" d="M98 85L98 474Q98 480 104 480L173.6 480"/>
+  <path class="wire" d="M242 480L285.6 480"/>
+  <path class="wire" d="M300 528L300 544Q300 550 294 550L39.4 550"/>
+  <path class="wire" d="M24 592L77.6 592"/>
+  <path class="wire" d="M176 592L219.6 592"/>
+  <path class="wire" d="M306 592L335.6 592"/>
+  <path class="wire" d="M200 592L200 622Q200 628 206 628L219.6 628"/>
+  <path class="wire" d="M306 628L344 628Q350 628 350 622L350 606.4"/>
+  <path class="wire" d="M358 592L377.6 592"/>
+  <path class="wire" d="M450 592L474 592Q480 592 480 598L480 658Q480 664 474 664L39.4 664"/>
+
+  <path class="edge" d="M562 264L524.9 264"/>
+  <path class="edge" d="M398 264L316.9 264"/>
+  <path class="edge" d="M562 308L524.9 308"/>
+  <path class="edge" d="M398 308L316.9 308"/>
+  <path class="edge" d="M398 402L316.9 402"/>
+  <path class="edge" d="M562 232L562 395Q562 402 555 402L524.9 402"/>
+
+  <path class="head" d="M24 696L19.4 686.5L28.6 686.5z"/>
+  <path class="head" d="M84 32L77 35L77 29z"/>
+  <path class="head" d="M212 59L209 52L215 52z"/>
+  <path class="head" d="M282 108L279 101L285 101z"/>
+  <path class="head" d="M318 108L315 101L321 101z"/>
+  <path class="head" d="M300 158L297 151L303 151z"/>
+  <path class="head" d="M300 206L297 199L303 199z"/>
+  <path class="head" d="M300 256L297 249L303 249z"/>
+  <path class="head" d="M300 300L297 293L303 293z"/>
+  <path class="head" d="M300 348L297 341L303 341z"/>
+  <path class="head" d="M300 394L297 387L303 387z"/>
+  <path class="head" d="M300 425L297 418L303 418z"/>
+  <path class="head" d="M300 472L297 465L303 465z"/>
+  <path class="head" d="M300 502L297 495L303 495z"/>
+  <path class="headr" d="M292 166L284.5 169.3L284.5 162.7z"/>
+  <path class="headr" d="M292 214L284.5 217.3L284.5 210.7z"/>
+  <path class="heade" d="M516 264L525.5 259.4L525.5 268.6z"/>
+  <path class="heade" d="M308 264L317.5 259.4L317.5 268.6z"/>
+  <path class="heade" d="M516 308L525.5 303.4L525.5 312.6z"/>
+  <path class="heade" d="M308 308L317.5 303.4L317.5 312.6z"/>
+  <path class="heade" d="M308 402L317.5 397.4L317.5 406.6z"/>
+  <path class="heade" d="M516 402L525.5 397.4L525.5 406.6z"/>
+  <path class="head" d="M392 334L385 337L385 331z"/>
+  <path class="head" d="M268 438L261 441L261 435z"/>
+  <path class="head" d="M180 480L173 483L173 477z"/>
+  <path class="head" d="M292 480L285 483L285 477z"/>
+  <path class="head" d="M33 550L40 547L40 553z"/>
+  <path class="head" d="M84 592L77 595L77 589z"/>
+  <path class="head" d="M226 592L219 595L219 589z"/>
+  <path class="head" d="M342 592L335 595L335 589z"/>
+  <path class="head" d="M226 628L219 631L219 625z"/>
+  <path class="head" d="M350 600L353 607L347 607z"/>
+  <path class="head" d="M384 592L377 595L377 589z"/>
+  <path class="head" d="M33 664L40 661L40 667z"/>
+
+  <circle class="dot" cx="24" cy="32" r="3.2"/>
+  <rect class="box" x="84" y="19" width="256" height="26" rx="3"/>
+  <rect class="box" x="84" y="59" width="256" height="26" rx="3"/>
+  <rect class="box" x="256" y="108" width="88" height="28" rx="3"/>
+  <rect class="box boxr" x="140" y="152" width="122" height="28" rx="3"/>
+  <rect class="box boxr" x="190" y="200" width="72" height="28" rx="3"/>
+  <circle class="op" cx="300" cy="166" r="8"/>
+  <path class="sign" d="M295.6 166h8.8M300 161.6v8.8"/>
+  <circle class="op" cx="300" cy="214" r="8"/>
+  <path class="sign" d="M295.6 214h8.8M300 209.6v8.8"/>
+  <circle class="op" cx="300" cy="264" r="8"/>
+  <path class="sign" d="M295.6 264h8.8M300 259.6v8.8"/>
+  <circle class="op" cx="300" cy="308" r="8"/>
+  <path class="sign" d="M296.9 304.9l6.2 6.2M296.9 311.1l6.2 -6.2"/>
+  <circle class="op" cx="300" cy="402" r="8"/>
+  <path class="sign" d="M296.9 398.9l6.2 6.2M296.9 405.1l6.2 -6.2"/>
+  <circle class="op" cx="300" cy="480" r="8"/>
+  <path class="sign" d="M296.9 476.9l6.2 6.2M296.9 483.1l6.2 -6.2"/>
+  <rect class="box boxe" x="398" y="250" width="118" height="28" rx="3"/>
+  <rect class="box boxe" x="398" y="294" width="118" height="28" rx="3"/>
+  <rect class="box boxe" x="398" y="388" width="118" height="28" rx="3"/>
+  <circle class="dot" cx="300" cy="334" r="2.6"/>
+  <rect class="box" x="258" y="348" width="84" height="26" rx="3"/>
+  <rect class="box" x="268" y="425" width="64" height="26" rx="3"/>
+  <rect class="box" x="180" y="467" width="62" height="26" rx="3"/>
+  <rect class="box" x="258" y="502" width="84" height="26" rx="3"/>
+  <circle class="op" cx="24" cy="550" r="9"/>
+  <path class="sign" d="M19.6 550h8.8M24 545.6v8.8"/>
+  <circle class="dot" cx="24" cy="592" r="3.2"/>
+  <rect class="box" x="84" y="579" width="92" height="26" rx="3"/>
+  <rect class="box" x="226" y="579" width="80" height="26" rx="3"/>
+  <circle class="op" cx="350" cy="592" r="8"/>
+  <path class="sign" d="M346.9 588.9l6.2 6.2M346.9 595.1l6.2 -6.2"/>
+  <circle class="dot" cx="200" cy="592" r="2.6"/>
+  <rect class="box" x="226" y="615" width="80" height="26" rx="3"/>
+  <rect class="box" x="384" y="579" width="66" height="26" rx="3"/>
+  <circle class="op" cx="24" cy="664" r="9"/>
+  <path class="sign" d="M19.6 664h8.8M24 659.6v8.8"/>
+
+  <text x="35" y="14"><tspan font-style="italic">x</tspan></text>
+  <text x="212" y="36.8" text-anchor="middle">LayerNorm</text>
+  <text x="212" y="76.8" text-anchor="middle">Linear</text>
+  <text x="274" y="100" text-anchor="end"><tspan font-style="italic">Q</tspan></text>
+  <text x="326" y="100"><tspan font-style="italic">K</tspan></text>
+  <text x="92" y="100" text-anchor="end"><tspan font-style="italic">G</tspan></text>
+  <text x="133" y="100"><tspan font-style="italic">V</tspan></text>
+  <text x="300" y="126.8" text-anchor="middle"><tspan font-style="italic">QK</tspan><tspan dy="-4.5" font-size="74%">T</tspan><tspan dy="4.5"> / √</tspan><tspan font-style="italic">d</tspan><tspan dy="3" font-size="74%" font-style="italic">h</tspan></text>
+  <text x="201" y="170.8" text-anchor="middle"><tspan font-style="italic">a</tspan> + <tspan font-style="italic">q</tspan><tspan dy="3" font-size="74%" font-style="italic">i</tspan><tspan dy="-3" font-style="italic">g</tspan> + <tspan font-style="italic">k</tspan><tspan dy="3" font-size="74%" font-style="italic">j</tspan><tspan dy="-3" font-style="italic">g</tspan>′</text>
+  <text x="198" y="146" text-anchor="middle">Attack graph <tspan font-style="italic">E</tspan></text>
+  <text x="226" y="218.8" text-anchor="middle"><tspan font-style="italic">w</tspan> · <tspan font-style="italic">Z</tspan></text>
+  <text x="182" y="219" text-anchor="end">Pair <tspan font-style="italic">Z</tspan></text>
+  <text x="310" y="244">× <tspan font-style="italic">t</tspan><tspan dy="3" font-size="74%" font-style="italic">n</tspan></text>
+  <text x="457" y="268.8" text-anchor="middle"><tspan font-style="italic">t</tspan><tspan dy="3" font-size="74%" font-style="italic">e</tspan><tspan dy="-3"> (</tspan><tspan font-style="italic">w</tspan><tspan dy="3" font-size="74%" font-style="italic">E</tspan><tspan dy="-3"> · </tspan><tspan font-style="italic">e</tspan>)</text>
+  <text class="note" x="358" y="256" text-anchor="middle">add</text>
+  <text x="457" y="312.8" text-anchor="middle">1 + <tspan font-style="italic">w</tspan><tspan dy="3" font-size="74%" font-style="italic">M</tspan><tspan dy="-3"> · </tspan><tspan font-style="italic">e</tspan></text>
+  <text class="note" x="358" y="300" text-anchor="middle">scale</text>
+  <text x="457" y="406.8" text-anchor="middle">2σ(<tspan font-style="italic">w</tspan><tspan dy="3" font-size="74%" font-style="italic">G</tspan><tspan dy="-3"> · </tspan><tspan font-style="italic">e</tspan> + <tspan font-style="italic">b</tspan>)</text>
+  <text class="note" x="358" y="394" text-anchor="middle">gate</text>
+  <text x="562" y="224" text-anchor="middle">Edge state <tspan font-style="italic">e</tspan></text>
+  <text class="note" x="398" y="337">logits <tspan font-style="italic">L</tspan>, to the</text>
+  <text class="note" x="398" y="353">edge-stream update</text>
+  <text x="300" y="365.8" text-anchor="middle">softmax</text>
+  <text class="note" x="350" y="366">over <tspan font-style="italic">j</tspan></text>
+  <text x="300" y="442.8" text-anchor="middle"><tspan font-style="italic">AV</tspan></text>
+  <text class="note" x="138" y="431">values</text>
+  <text class="note" x="110" y="473">output gate</text>
+  <text x="211" y="484.8" text-anchor="middle">2σ(<tspan font-style="italic">G</tspan>)</text>
+  <text x="300" y="519.8" text-anchor="middle">Linear</text>
+  <text x="150" y="543">× α</text>
+  <text x="130" y="596.8" text-anchor="middle">LayerNorm</text>
+  <text x="266" y="596.8" text-anchor="middle">Linear</text>
+  <text x="266" y="632.8" text-anchor="middle">Linear, σ</text>
+  <text x="417" y="596.8" text-anchor="middle">Linear</text>
+  <text x="150" y="657">× α</text>
+  <text x="492" y="614">Sigmoid-gated</text>
+  <text x="492" y="631">FFN</text>
+  <text x="35" y="694">to next block</text>
+</svg>
