@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Parallelizing MCTS with Particles — selenography</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap"
+        rel="stylesheet">
+    <link rel="preload" href="../../fonts/NCMBook-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../../style.css">
+    
+    <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],tags:"ams"},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script>(function () {try {var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t);} catch (e) { } })();</script>
+    <script>window.__ROOT_REL__ = "../../";</script>
+</head>
+
+<body data-page="post">
+    <div class="frame">
+        <header class="site-header">
+            <a class="site-name" href="../../index.html">selenography</a>
+            <nav class="site-nav" aria-label="Site"><a href="../../blog.html">writing</a><a href="../../projects.html">software</a><a href="../../about.html">about</a></nav>
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6">
+                    <circle cx="12" cy="12" r="8"></circle>
+                    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path>
+                </svg>
+            </button>
+        </header>
+        <main>
+            <article class="post"><header class="post-header"><p class="post-label">ML · Research note</p><h1 class="post-title">Parallelizing MCTS with Particles</h1><p class="post-subtitle">Making tree-search embarrassingly parallel (almost)
+</p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="num">2026-11-15 · 4 min</dd></div><div><dt>Source</dt><dd><a class="code-link" href="index.Rmd">index.Rmd</a> · <a class="print-link" href="assets/understanding-mcts-iii.pdf">PDF</a></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
+<ul>
+<li><a href="#particle-monte-carlo-tree-search"><span class="secnum">1</span>Particle Monte Carlo Tree Search</a><ul>
+<li><a href="#a-ghost-in-the-math"><span class="secnum">1.1</span>A Ghost in the Math</a></li>
+<li><a href="#weighted-pmcts-a-fix"><span class="secnum">1.2</span>Weighted PMCTS: A Fix</a></li>
+<li><a href="#retrospective-reweighting"><span class="secnum">1.3</span>Retrospective Reweighting</a></li>
+</ul>
+</li>
+<li><a href="#conclusion"><span class="secnum">2</span>Conclusion</a></li>
+</ul>
+</div>
+</aside><div class="post-article"><div class="post-body"><p>We’ve so far covered the intuition and formalism behind Monte Carlo tree search, a search algorithm that’s proven highly efficient in computer game playing. This time, we’ll go through parallelizing MCTS through the use of particles (largely via <a href="https://arxiv.org/abs/2605.08982">Oren et al. (2026)</a>), which you can think of as independent little “threads” each searching the tree. Despite MCTS ostensibly being a sequential algorithm, we will show that any given thread does not depend on any of the others!</p>
+<h1 id="particle-monte-carlo-tree-search" class="sec-1"><span class="secnum">1</span>Particle Monte Carlo Tree Search</h1>
+<p>You may recall that we recast MCTS as sampling in the last blogpost by using the optimal solution $\boldsymbol{\bar{\pi}}$ instead of the empirical visit distribution $\boldsymbol{\hat{\pi}}$. This begs the question: since pUCT was the only sequential step in MCTS, couldn’t we just sample arbitrarily many times (say, $N$ times) from $\boldsymbol{\bar{\pi}}$, and independently evaluate the network for each sample? In fact, we can! This is the basis of <em>simple PMCTS</em>, where, at each iteration $i$, you simply sample and then evaluate $N$ independent “particles” in batch-parallel, and backpropagate all the observed returns.</p>
+<h2 id="a-ghost-in-the-math" class="sec-2"><span class="secnum">1.1</span>A Ghost in the Math</h2>
+<p>Let’s try and justify our intutions by formalizing the backpropagation rule. Let $\nu_{i}^{n}(s_{t})$ be the observed return at iteration $i$ of the $n$th particle at the $t$th state through its trajectory. <sup class="aside-ref">1</sup><span class="aside-note"><span class="aside-num">1</span>We’re using superscripted variables, so this is <em>not</em> raising $\nu_{i}(s_{t})$ to the $n$th power!</span> If these returns are independently and identically distributed<sup class="aside-ref">2</sup><span class="aside-note"><span class="aside-num">2</span>And therefore uncorrelated</span> with mean $V^{\pi_{i}}(s_{t})$ and variance $\sigma_{i}(s_{t})$, then the mean particle return $\nu_{i}(s_{t})$ also has mean $V^{\pi_{i}}(s_{t})$ with reduced variance $\sigma_{i}(s_{t})/N_{i}(s_{t})$, where we’re dividing by the total visits through $s_{t}$ at iteration $i$ by <em>all</em> particles. The new node value $v_{i+1}(s_{t})$ is then</p>
+<p>$$
+\begin{align*}
+v_{i+1}(s_{t})&amp;=\frac{M_{i}(s_{t})v_{i}(s_{t})+N_{i}(s_{t})\nu_{i}(s_{t})}{M_{i}(s_{t})+N_{i}(s_{t})}\\
+&amp;=v_{i}(s_{t})+\frac{(\nu_{i}(s_{t})-v_{i}(s_{t}))N_{i}(s_{t})}{M_{i+1}(s_{t})}
+\end{align*}
+$$</p>
+<p>where $M_{i}(s_{t})$ is the cumulative visits through $s_{t}$ for <em>all</em> iterations up to $i$. Seems like we’ve justified our intuitions right?</p>
+<p>The thing is, two particles could follow the exact same trajectory through the search tree, in which case their returns are <em>fully</em> correlated, and our update rule is broken!</p>
+<h2 id="weighted-pmcts-a-fix" class="sec-2"><span class="secnum">1.2</span>Weighted PMCTS: A Fix</h2>
+<div class="para">There are two fixes: we need to first prevent identical trajectories by “flattening” the distribution from which actions are sampled (that is, the policy), and delete the duplicates that remain<sup class="aside-ref">3</sup><span class="aside-note"><span class="aside-num">3</span>For instance, by masking out all but one of the duplicated returns</span>. For the former, we can parameterize the policy as $\pi(a_{t}|s_{t})=\operatorname{softmax}(\text{logits}_{t})$<sup class="aside-ref">4</sup><div class="aside-note">
+<p><span class="aside-num">4</span>Which is defined as </p>
+<p>$$\operatorname{softmax}(x)=\frac{\exp(x_{i})}{\sum_{i}\exp(x_{i})}$$</p>
+</div>, in which case flattening corresponds to dividing all the logits by some constant $\eta\gt 1$<sup class="aside-ref">5</sup><span class="aside-note"><span class="aside-num">5</span>Some viewers may recognize $\eta$ as the <em>softmax temperature</em></span>. However, this ties the node statistics to a weaker policy <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span>Since the probability of good actions is lessened in favor of bad ones</span>, so we can reweight them using the <em>sequential importance ratio</em></div>
+<p>$$
+w_{t}^{n}=\prod_{\tau\leq t}\frac{\bar{\pi}_{i}(a^{n}_{\tau}|s^{n}_{\tau})}{\tilde{\pi}_{i}(a^{n}_{\tau}|s^{n}_{\tau})}=w_{t-1}\frac{\bar{\pi}_{i}(a^{n}_{t}|s^{n}_{t})}{\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})},\qquad\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})\propto\bar{\pi}_{i}(a^{n}_{t}|s^{n}_{t})^{\frac{1}{\eta}}
+$$</p>
+<p>The backpropagation then uses the average of all observed returns $\nu_{i}^{n}(s_{t})$ weighted by $w_{t}^{n}$, where we’ve made sure to delete duplicates.</p>
+<h2 id="retrospective-reweighting" class="sec-2"><span class="secnum">1.3</span>Retrospective Reweighting</h2>
+<p>We can go a step further and fix another problem general to all MCTS: overcommitment to catastrophic returns. Say you have some state $s_{t}$ where most actions are favorable except one, say $\tilde{a}_{t}$. If the node following $\tilde{a}_{t}$ is expanded, a sharp negative return is generated, which then contaminates the entire trajectory even if this action is entirely unlikely to be taken in practice. To fix this, we may pre-emptively compute the policy for the <em>next</em> iteration $\bar{\pi}_{i+1}(a^{n}_{t}|s^{n}_{t})$ using the formula from <a href="https://arxiv.org/abs/2007.12509">Grill et al. (2020)</a>, and use <em>that</em> in the importance ratio, so that</p>
+<p>$$
+w_{t}^{n}=w_{t-1}\frac{\bar{\pi}_{i+1}(a^{n}_{t}|s^{n}_{t})}{\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})}
+$$</p>
+<p>That’s it!</p>
+<h1 id="conclusion" class="sec-1"><span class="secnum">2</span>Conclusion</h1>
+<p>At this point, I’ve pretty much exhausted all that I’d like to say about MCTS, and will probably move to other topics. I hope you enjoyed!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2026-06-13-understanding-mcts-ii/index.html"><span class="post-nav-label">← Previous</span>MCTS From First Principles</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">contents</button>
+        </main>
+        <footer class="site-footer">
+            <span>&copy; 2026 selena</span>
+            <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
+        </footer>
+    </div>
+    <div id="search-overlay" class="search-overlay" hidden>
+        <div class="search-panel" role="dialog" aria-label="Search">
+            <input id="search-input" type="text" placeholder="search posts, notes, reading, software…"
+                autocomplete="off" aria-label="Search the site">
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
+    <script src="../../search-index.js"></script>
+    <script src="../../glossary-index.js"></script>
+    <script src="../../main.js"></script>
+</body>
+
+</html>
