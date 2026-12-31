@@ -24,7 +24,7 @@ v_{i+1}(s_{t})&=\frac{M_{i}(s_{t})v_{i}(s_{t})+N_{i}(s_{t})\nu_{i}(s_{t})}{M_{i}
 $$
 where $M_{i}(s_{t})$ is the cumulative visits through $s_{t}$ for _all_ iterations up to $i$. Seems like we've justified our intuitions right?
 
-The thing is, two particles could follow the exact same trajectory through the search tree, in which case their returns are _fully_ correlated:aside[Assuming deterministic neural network evaluation, as is standard practice], and our update rule is broken!
+The thing is, two particles could follow the exact same trajectory through the search tree, in which case their returns are _fully_ correlated:aside[Assuming deterministic neural network evaluation, as is standard practice], and our update rule is broken! Specifically, the extra particles add extra weight to each node without adding extra information, breaking our assumptions.
 
 ## Weighted PMCTS: A Fix
 
