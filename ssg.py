@@ -50,10 +50,15 @@ Markdown extras:
     :::original [lang]  /  :::translation
   :::dialogue                  → lines written "Speaker: text"
   :::anything                  → <div class="anything"> (content is markdown)
-  :aside[text]                 → numbered margin note, inline mid-paragraph
+  :aside[text]                 → numbered margin note, inline mid-paragraph. It
+                                 can run over several lines and hold any of the
+                                 Markdown here: display maths, tables, lists,
+                                 code, images, ::: blocks, …
   ![caption](path){#fig-x}     → numbered figure with a caption
   $...$  and  $$...$$          → rendered by MathJax
   ```lang  fenced code         → syntax-highlighted via Pygments
+  "text", 'text', -- and ---   → curly quotes, en and em dashes, except in code
+                                 and maths
 """
 
 import datetime
@@ -66,6 +71,7 @@ import shutil
 import socketserver
 import subprocess
 import sys
+import textwrap
 from html import escape, unescape
 from pathlib import Path
 
@@ -81,10 +87,11 @@ from markdown.extensions.toc import TocExtension, slugify as toc_slugify
 from markdown.inlinepatterns import InlineProcessor
 from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
+from markdown.util import HTML_PLACEHOLDER_RE
 import xml.etree.ElementTree as etree
 from pygments.formatters import HtmlFormatter
 
-from pdf import write_pdf
+from pdf import MATH_RE, write_pdf
 
 ROOT = Path(__file__).parent
 PAGES_DIR = ROOT / "pages"
@@ -132,6 +139,10 @@ class FencedDivPreprocessor(Preprocessor):
     {#label}. All numbered environments share one counter, so a definition
     then a theorem gives Definition 1, Theorem 2. Proofs are not numbered.
     Labels are recorded in md.ssg_refs for @label cross-references.
+
+    Margin notes (md.ssg_notes) are converted when their mark is reached, so
+    environments in them are counted in reading order. They are then set as
+    blocks at the end of the text, for NotePlacer to move into place.
     """
 
     OPEN = re.compile(r"^:::(\w+)(?:[ \t]+(.*?))?\s*$")
@@ -143,7 +154,18 @@ class FencedDivPreprocessor(Preprocessor):
 
     def run(self, lines):
         self.count = 0
-        return self._convert(lines)
+        self.notes = {}
+        out = self._convert(lines)
+        for n in range(len(self.md.ssg_notes)):  # any marked elsewhere, as in a name
+            self._convert_note(n)
+        for n, note in self.notes.items():
+            out += ["", f'<div class="aside-note" data-note="{n}" markdown="1">', "", *note, "", "</div>"]
+        return out
+
+    def _convert_note(self, n):
+        if n not in self.notes:
+            self.notes[n] = []
+            self.notes[n] = self._convert(self.md.ssg_notes[n].split("\n"))
 
     def _label(self, cls, arg, anchor):
         if cls not in ENV_DEFAULTS:
@@ -175,6 +197,8 @@ class FencedDivPreprocessor(Preprocessor):
         while i < len(lines):
             m = self.OPEN.match(lines[i])
             if not m:
+                for mark in NOTE_MARK_RE.finditer(lines[i]):
+                    self._convert_note(int(mark.group(1)))
                 out.append(lines[i])
                 i += 1
                 continue
@@ -236,57 +260,202 @@ class FencedDivPreprocessor(Preprocessor):
         return out
 
 
-class AsideInlineProcessor(InlineProcessor):
-    """:aside[text] → numbered margin note. The bracket scan is depth-aware so
-    the note can hold markdown links. Numbering runs per Markdown instance."""
+# ── Margin notes ──────────────────────────────────────────────────────────────
 
-    def __init__(self, md):
-        super().__init__(r":aside\[", md)
-        self.count = 0
+NOTE_MARK_RE = re.compile(r":SSGNOTE(\d+):")
 
+# What can hold a bracket that isn't a note's: code, maths and escapes.
+_NOTE_TOKEN_RE = re.compile(
+    r"""
+      ^[ \t>]*(?P<fence>`{3,}|~{3,})[^\n]*\n.*?^[ \t>]*(?P=fence)(?=[ \t]*(?:\]|$))
+    | (?<![\\`])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=ticks)(?!`)
+    | \\.
+    | \$\$.+?\$\$
+    | \$(?:\\[^\n]|[^\\$\n])+\$
+    | (?P<note>:aside\[)
+    | (?P<open>\[)
+    | (?P<close>\])
+    """,
+    re.DOTALL | re.MULTILINE | re.VERBOSE,
+)
+
+
+def extract_notes(text, notes=None):
+    """Take each :aside[…] out of the text, leaving a mark. This comes before
+    anything reads the text as blocks, so a note can hold blank lines, tables and
+    so on without ending the paragraph it is in. Returns (text, notes)."""
+    notes = [] if notes is None else notes
+    out, pos = "", 0
+    start = depth = 0
+    tokens = _NOTE_TOKEN_RE.finditer(text)
+    while True:
+        m = next(tokens, None)
+        if m is None:
+            if not depth:
+                return out + text[pos:], notes
+            # never closed: leave it as it is, and look for notes after it
+            print(f"  warn  margin note has no closing bracket: {text[start:start + 50]!r}")
+            depth = 0
+            tokens = _NOTE_TOKEN_RE.finditer(text, start + len(":aside["))
+        elif not depth:
+            if m.group("note"):
+                start, depth = m.start(), 1
+        elif m.group("note") or m.group("open"):
+            depth += 1
+        elif m.group("close"):
+            depth -= 1
+            if not depth:
+                n = len(notes)
+                notes.append("")  # keep the place: a note inside this one comes after it
+                inner = _outdent(text[start + len(":aside[") : m.start()], text[:start])
+                notes[n] = extract_notes(inner, notes)[0]
+                out += text[pos:start] + f":SSGNOTE{n}:"
+                pos = m.end()
+
+
+def _outdent(note, before):
+    """A note's lines without the indent (or >) of the list or quote it is in."""
+    first, _, rest = note.partition("\n")
+    quotes = re.match(r"(?:[ \t]*>)*", before[before.rfind("\n") + 1 :]).group().count(">")
+    rest = re.sub(rf"^(?:[ \t]*> ?){{0,{quotes}}}", "", rest, flags=re.MULTILINE)
+    return f"{first.strip()}\n{textwrap.dedent(rest)}".strip()
+
+
+class NoteMarkProcessor(InlineProcessor):
     def handleMatch(self, m, data):
-        depth, i = 1, m.end()
-        while i < len(data):
-            c = data[i]
-            if c == "\\":
-                i += 2
-                continue
-            depth += {"[": 1, "]": -1}.get(c, 0)
-            if depth == 0:
-                break
-            i += 1
-        else:
-            return None, None, None  # unbalanced: leave the text alone
-        self.count += 1
-        n = str(self.count)
-        # Inline patterns only run on the returned node's direct children, so
-        # the note text sits in note.text here; AsideTreeprocessor then adds
-        # the number inside the note and drops the wrapper.
-        wrap = etree.Element("span", {"class": "ssg-aside"})
-        ref = etree.SubElement(wrap, "sup", {"class": "aside-ref"})
-        ref.text = n
-        note = etree.SubElement(wrap, "span", {"class": "aside-note"})
-        note.text = data[m.end() : i].strip()
-        return wrap, m.start(), i + 1
+        return etree.Element("sup", {"class": "aside-ref", "data-note": m.group(1)}), m.start(0), m.end(0)
 
 
-class AsideTreeprocessor(Treeprocessor):
+class NoteHeadingProcessor(Treeprocessor):
+    """Headings in notes become bold lines, so they stay out of the contents."""
+
     def run(self, root):
+        for note in root.iter("div"):
+            if note.get("data-note"):
+                for el in list(note.iter()):
+                    if re.fullmatch(r"h[1-6]", str(el.tag)):
+                        bold = etree.Element("strong")
+                        bold.text, el.text = el.text, None
+                        bold.extend(list(el))
+                        el[:] = [bold]
+                        el.tag = "p"
+                        add_class(el, "aside-heading")
+
+
+class NotePlacer(Treeprocessor):
+    """Moves each note to just after its mark, numbering them in reading order.
+    A note of plain text is a <span>; one with blocks in it is a <div>, which
+    set_notes then makes room for."""
+
+    def run(self, root):
+        self.notes = {}
+        self.count = 0
         for parent in list(root.iter()):
-            for idx, wrap in reversed(list(enumerate(parent))):
-                if wrap.get("class") != "ssg-aside":
-                    continue
-                ref, note = wrap
-                num = etree.Element("span", {"class": "aside-num"})
-                num.text = ref.text
-                num.tail = note.text
-                note.text = None
-                note.insert(0, num)
-                ref.tail = None
-                note.tail = wrap.tail
-                parent.remove(wrap)
-                parent.insert(idx, ref)
-                parent.insert(idx + 1, note)
+            for el in list(parent):
+                if el.tag == "div" and el.get("data-note"):
+                    self.notes[el.attrib.pop("data-note")] = el
+                    parent.remove(el)
+        self._place(root)
+
+    def _place(self, parent, outer=None):
+        """outer: when inside a note, the list of notes to put after that one."""
+        i = 0
+        while i < len(parent):
+            el = parent[i]
+            i += 1
+            if el.tag != "sup" or not el.get("data-note"):
+                self._place(el, outer)
+                continue
+            note = self.notes.pop(el.attrib.pop("data-note"), None)
+            if note is None:
+                continue
+            self.count += 1
+            el.text = str(self.count)
+            placed = [self._number(note, el.text)]
+            self._place(placed[0], placed)
+            if outer is not None:
+                outer += placed
+                continue
+            placed[-1].tail, el.tail = el.tail, None
+            for note in placed:
+                parent.insert(i, note)
+                i += 1
+
+    def _number(self, note, number):
+        """Set the number at the start of the note's text, or on its own if the
+        note starts with something else (an equation, a table, …)."""
+        note.tail = None
+        first = note[0] if len(note) else None
+        lead = note
+        if first is None:
+            note.tag = "span"
+        elif first.tag == "p" and not self._stands_alone(first):
+            lead = first
+            if len(note) == 1:
+                note, note.tag, note.tail = first, "span", None
+                add_class(note, "aside-note")
+        for parent in list(note.iter()):
+            for i, el in enumerate(parent):
+                if el.tag == "table":  # so that a wide one scrolls
+                    wrap = etree.Element("div", {"class": "table-scroll"})
+                    wrap.tail, el.tail = el.tail, None
+                    parent[i] = wrap
+                    wrap.append(el)
+        num = etree.Element("span", {"class": "aside-num"})
+        num.text, num.tail, lead.text = number, lead.text, None
+        lead.insert(0, num)
+        return note
+
+    def _stands_alone(self, p):
+        """Is the paragraph just an image, a display equation, or a placeholder
+        for a block of code or HTML?"""
+        text = (p.text or "").strip()
+        if len(p):
+            return len(p) == 1 and p[0].tag == "img" and not text and not (p[0].tail or "").strip()
+        if m := re.fullmatch(r"SSGMATH(\d+)ENDMATH", text):
+            return not re.match(r"\$[^$]", self.md.ssg_math[int(m.group(1))])
+        if m := HTML_PLACEHOLDER_RE.fullmatch(text):
+            html = self.md.htmlStash.rawHtmlBlocks[int(m.group(1))]
+            return self.md.postprocessors["raw_html"].isblocklevel(str(html))
+        return False
+
+
+def add_class(el, name):
+    el.set("class", f"{name} {el.get('class', '')}".strip())
+
+
+def lift_notes(html):
+    """Take the margin notes out of rendered HTML → (html, notes), leaving
+    SSGLIFTED0 and so on. set_notes puts them back."""
+    out, notes, pos = [], [], 0
+    for m in re.finditer(r'<(div|span) class="aside-note[ "]', html):
+        if m.start() < pos:
+            continue
+        depth = 0
+        for tag in re.finditer(rf"<(/?){m.group(1)}\b[^>]*>", html[m.start() :]):
+            depth += -1 if tag.group(1) else 1
+            if depth == 0:
+                out += [html[pos : m.start()], f"SSGLIFTED{len(notes)}END"]
+                pos = m.start() + tag.end()
+                notes.append(html[m.start() : pos])
+                break
+    return "".join(out) + html[pos:], notes
+
+
+def set_notes(html, notes):
+    """Put lifted notes back. A <p> can't contain a <div>, so a paragraph with a
+    block note in it becomes <div class="para">, styled the same."""
+
+    def _para(m):
+        if not any(notes[int(n)].startswith("<div") for n in re.findall(r"SSGLIFTED(\d+)END", m.group(2))):
+            return m.group(0)
+        attrs = m.group(1)
+        attrs = attrs.replace('class="', 'class="para ', 1) if 'class="' in attrs else f' class="para"{attrs}'
+        return f"<div{attrs}>{m.group(2)}</div>"
+
+    html = re.sub(r"<p((?:\s[^>]*)?)>((?:(?!</p>).)*)</p>", _para, html, flags=re.DOTALL)
+    return re.sub(r"SSGLIFTED(\d+)END", lambda m: notes[int(m.group(1))], html)
+
 
 class GlossaryInlineProcessor(InlineProcessor):
     """[[term]] or [[shown text|term]] → a link to the glossary entry. The
@@ -320,11 +489,14 @@ class FencedDivExtension(Extension):
     def extendMarkdown(self, md):
         md.ssg_refs = {}
         md.ssg_terms = set()
+        md.ssg_notes, md.ssg_math = [], []  # filled in by render()
         md.preprocessors.register(FencedDivPreprocessor(md), "fenced_div", 175)
         # above links (160) so they don't claim the brackets; below code (190)
         md.inlinePatterns.register(GlossaryInlineProcessor(md), "glossary", 177)
-        md.inlinePatterns.register(AsideInlineProcessor(md), "aside", 175)
-        md.treeprocessors.register(AsideTreeprocessor(md), "aside", 15)  # after inline (20)
+        md.inlinePatterns.register(NoteMarkProcessor(NOTE_MARK_RE.pattern, md), "note_mark", 175)
+        # after inline (20), either side of toc (5)
+        md.treeprocessors.register(NoteHeadingProcessor(md), "note_heading", 15)
+        md.treeprocessors.register(NotePlacer(md), "note_placer", 4)
 
 
 # ── Math protection ────────────────────────────────────────────────────────────
@@ -345,10 +517,9 @@ _MATH_RE = re.compile(
 )
 
 
-def protect_math(text):
-    """Replace LaTeX math with placeholders so markdown can't mangle it.
-    Code is left alone."""
-    stash = []
+def protect_math(text, stash):
+    """Replace LaTeX math with placeholders so markdown can't mangle it, adding
+    it to stash. Code is left alone."""
 
     def store_display(m):
         tex = m.group(0)
@@ -375,7 +546,7 @@ def protect_math(text):
             return store_inline(m)
         return m.group(0)
 
-    return _MATH_RE.sub(store, text), stash
+    return _MATH_RE.sub(store, text)
 
 
 def restore_math(html, stash):
@@ -428,22 +599,86 @@ def make_md():
 
 def render(text):
     """Markdown → (html, toc, md). md.ssg_refs holds environment labels and
-    md.ssg_terms the glossary terms used."""
-    text, stash = protect_math(text)
+    md.ssg_terms the glossary terms used. Pass the HTML through lift_notes and
+    set_notes before using it."""
     md = make_md()
+    text, notes = extract_notes(text)
+    text = protect_math(text, md.ssg_math)
+    md.ssg_notes = [protect_math(note, md.ssg_math) for note in notes]
     html = md.convert(text)
-    return restore_math(html, stash), restore_math(md.toc, stash), md
+    while NOTE_MARK_RE.search(html):  # in raw HTML, which isn't read as Markdown
+        html = NOTE_MARK_RE.sub(lambda m: f":aside[{md.ssg_notes[int(m.group(1))]}]", html)
+    return restore_math(html, md.ssg_math), restore_math(md.toc, md.ssg_math), md
 
 
 def render_markdown(text):
     html, toc, _ = render(text)
-    return html, toc
+    return set_notes(*lift_notes(html)), toc
 
 
 def render_inline(text):
     """Markdown for one line of text, without the wrapping <p>."""
     html, _ = render_markdown(re.sub(r"\s*\n\s*", " ", str(text).strip()))
     return re.sub(r"^\s*<p>(.*)</p>\s*$", r"\1", html, flags=re.DOTALL)
+
+
+# ── Quotes and dashes ─────────────────────────────────────────────────────────
+
+_TAG_RE = re.compile(
+    r"""<(?P<code>pre|code|script|style|textarea)\b.*?</(?P=code)>
+      | <!--.*?-->
+      | <(?P<close>/?)(?P<tag>[a-zA-Z][\w-]*)(?P<attrs>(?:[^>"']|"[^"]*"|'[^']*')*)>""",
+    re.DOTALL | re.VERBOSE,
+)
+# Tags a quotation can run through: "<em>word</em>" is read as "word". Any other
+# tag separates the text on its two sides, as a space would.
+_PROSE_TAGS = {"a", "b", "strong", "i", "em", "sup", "sub", "u", "s", "mark", "small", "del", "ins"}
+
+
+def smarten(html):
+    """Straight quotes → curly ones, -- → – and --- → —, in text only (never in
+    tags, code or maths)."""
+    main, notes, spans = [], [], []
+    out, pos = main, 0  # lists of (character, its start and end in html)
+    for m in [*_TAG_RE.finditer(html), None]:
+        text = html[pos : m.start() if m else None]
+        text = MATH_RE.sub(lambda x: "x" * len(x.group()), text)
+        for c in re.finditer(r"&#?\w+;|.", text, re.DOTALL):
+            out.append((unescape(c.group())[0], pos + c.start(), pos + c.end()))
+        if not m:
+            break
+        pos = m.end()
+        if m.group("code"):
+            out.append(("x", pos, pos))
+        elif m.group("tag") in ("span", "div") and not m.group("close"):
+            spans.append(out)
+            if "aside-note" in m.group("attrs"):  # read apart from the sentence it is in
+                out = notes
+            out.append((" ", pos, pos))
+        elif m.group("tag") in ("span", "div"):
+            out.append((" ", pos, pos))
+            out = spans.pop() if spans else main
+        elif m.group("tag") and m.group("tag") not in _PROSE_TAGS:
+            out.append((" ", pos, pos))
+
+    chars = main + [(" ", 0, 0)] + notes
+    text = "".join(c for c, _, _ in chars)
+    # each step swaps characters one for one, so they stay in line with chars
+    text = re.sub(r"(?<!\w)'(?=(?:\d\ds?|em|tis|twas|til|cause)\b)", "’", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"""(?:(?<![^\s(\[{])["']+(?=\S)|(?<=[-–—/])["']+(?=\w))""",
+        lambda x: x.group().replace('"', "“").replace("'", "‘"),
+        text,
+    )
+    text = text.replace('"', "”").replace("'", "’")
+    text = re.sub(r"(?<!-)---(?!-)", "—\0\0", text)  # \0: nothing in that place
+    text = re.sub(r"(?<!-)--(?!-)", "–\0", text)
+
+    parts, pos = [], 0
+    for start, end, new in sorted((a, b, n) for n, (c, a, b) in zip(text, chars) if n != c):
+        parts += [html[pos:start], new.strip("\0")]
+        pos = end
+    return "".join(parts) + html[pos:]
 
 
 # ── Rmd support ───────────────────────────────────────────────────────────────
@@ -844,7 +1079,7 @@ def render_page(
         f'<a href="{href}">{text}</a></span>'
         for k, href, text in contacts
     )
-    return (
+    return smarten(
         _load_base_template()
         .replace("%%TITLE%%", full_title)
         .replace("%%ROOT_REL%%", root_rel)
@@ -1154,8 +1389,9 @@ def build_post(post, cfg, older=None, newer=None, series=None):
     refs = md.ssg_refs
     content_html = inline_figures(content_html, post["dir"], start=2 if lead else 1, refs=refs)
     content_html = mark_knitr_output(content_html)
-    content_html = mark_attributions(content_html)
-    content_html = mark_dialogue(content_html)
+    content_html, notes = lift_notes(content_html)
+    content_html, *notes = [mark_dialogue(mark_attributions(x)) for x in [content_html, *notes]]
+    content_html = set_notes(content_html, notes)
     content_html, toc_html = number_sections(content_html, toc_html, refs)
     content_html = resolve_xrefs(content_html, refs)
     content_html = content_html.replace("SSGROOT/", root_rel)
@@ -1163,16 +1399,16 @@ def build_post(post, cfg, older=None, newer=None, series=None):
         GLOSSARY_USES.setdefault(term, {})[post["slug"]] = post
 
     # for search: headings and the opening text
-    post["headings"] = [
-        strip_tags(h).strip()
-        for h in re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", content_html, re.DOTALL)
-    ]
     prose = re.sub(
-        r'<sup class="aside-ref">.*?</sup>|<span class="aside-note">.*?</span>(?=\s|<|$)|<sup id="fnref.*?</sup>',
+        r'<sup class="aside-ref">.*?</sup>|SSGLIFTED\d+END|<sup id="fnref.*?</sup>',
         "",
-        content_html,
+        lift_notes(smarten(content_html))[0],
         flags=re.DOTALL,
     )
+    post["headings"] = [
+        re.sub(r"\s+", " ", strip_tags(h)).strip()
+        for h in re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", prose, re.DOTALL)
+    ]
     post["excerpt"] = re.sub(r"\s+", " ", strip_tags(prose)).strip()[:600]
 
     title = meta.get("title", post["slug"])
@@ -1628,7 +1864,7 @@ def write_glossary_index():
     data = {}
     for slug, e in GLOSSARY.items():
         defn, _ = render_markdown(e["definition"])
-        data[slug] = {"term": e["term"], "html": defn, "uses": len(GLOSSARY_USES.get(slug, {}))}
+        data[slug] = {"term": smarten(e["term"]), "html": smarten(defn), "uses": len(GLOSSARY_USES.get(slug, {}))}
     (OUT_DIR / "glossary-index.js").write_text("window.__GLOSSARY__ = " + json.dumps(data) + ";")
 
 
@@ -1638,7 +1874,7 @@ def write_search_index(posts, cfg):
     for p in posts:
         m = p["meta"]
         text = " ".join(
-            str(x)
+            smarten(str(x))
             for x in [m.get("description", ""), m.get("abstract", ""), " · ".join(p["headings"])]
             if x
         )
@@ -1646,7 +1882,7 @@ def write_search_index(posts, cfg):
             text = (text + " " + p["excerpt"]).strip()
         items.append(
             {
-                "title": strip_tags(str(m.get("title", p["slug"]))).strip(),
+                "title": strip_tags(smarten(str(m.get("title", p["slug"])))).strip(),
                 "url": f"posts/{p['slug']}/index.html",
                 "kind": "note" if p["is_note"] else "post",
                 "field": str(m.get("field", "")),
@@ -1656,11 +1892,11 @@ def write_search_index(posts, cfg):
     for r in READING:
         items.append(
             {
-                "title": strip_tags(str(r["title"])).strip(),
+                "title": strip_tags(smarten(str(r["title"]))).strip(),
                 "url": f"reading.html#r-{r['id']}",
                 "kind": "reading",
                 "field": str(r.get("field", "")),
-                "text": " ".join(str(r.get(k, "")) for k in ("authors", "venue", "take")),
+                "text": " ".join(smarten(str(r.get(k, ""))) for k in ("authors", "venue", "take")),
             }
         )
     for proj in cfg.get("projects", []):
@@ -1670,17 +1906,17 @@ def write_search_index(posts, cfg):
                 "url": proj.get("href", proj.get("url", "#")),
                 "kind": "software",
                 "field": str(proj.get("lang", "")),
-                "text": strip_tags(str(proj.get("description", ""))),
+                "text": strip_tags(smarten(str(proj.get("description", "")))),
             }
         )
     for slug, e in GLOSSARY.items():
         items.append(
             {
-                "title": e["term"],
+                "title": smarten(e["term"]),
                 "url": f"glossary.html#g-{slug}",
                 "kind": "glossary",
                 "field": "",
-                "text": re.sub(r"\s+", " ", strip_tags(render_markdown(e["definition"])[0])).strip(),
+                "text": re.sub(r"\s+", " ", strip_tags(smarten(render_markdown(e["definition"])[0]))).strip(),
             }
         )
     (OUT_DIR / "search-index.js").write_text(

@@ -155,7 +155,7 @@
     if (/^H[1-6]$/.test(target.tagName)) {
       frag.appendChild(clean(target));
       var next = target.nextElementSibling;
-      if (next && next.tagName === 'P') frag.appendChild(clean(next));
+      if (next && next.matches('p, .para')) frag.appendChild(clean(next));
     } else if (target.tagName === 'LI') {  // a footnote
       Array.prototype.forEach.call(target.children, function (ch) { frag.appendChild(clean(ch)); });
       return frag;
@@ -367,7 +367,8 @@
       '<p class="search-hint">↑ ↓ to move · return to open · esc to close</p>';
   }
   function search(q) {
-    var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    // the index has curly quotes
+    var terms = q.toLowerCase().replace(/'/g, '’').replace(/["“”]/g, '').split(/\s+/).filter(Boolean);
     if (!terms.length) return render(index.slice(0, 6), []);
     var hits = index.map(function (it) { return { it: it, s: score(it, terms) }; })
       .filter(function (h) { return h.s > 0; })

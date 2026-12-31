@@ -4,57 +4,44 @@ description: |
   Making tree-search embarrassingly parallel (almost)
 author: "selena"
 date: 2026-11-15
-draft: true
 field: ml
 ---
 
-We've so far covered the intuition and formalism behind Monte Carlo tree search, a search algorithm that's proven highly efficient in computer game playing. This time, we'll go through parallelizing MCTS through the use of particles, which you can think of as independent little "threads" each searching the tree. Despite MCTS ostensibly being a sequential algorithm, we will show that any given thread does not depend on any of the others!
+We've so far covered the intuition and formalism behind Monte Carlo tree search, a search algorithm that's proven highly efficient in computer game playing. This time, we'll go through parallelizing MCTS through the use of particles (largely via [Oren et al. (2026)](https://arxiv.org/abs/2605.08982)), which you can think of as independent little "threads" each searching the tree. Despite MCTS ostensibly being a sequential algorithm, we will show that any given thread does not depend on any of the others!
 
-# Background
+# Particle Monte Carlo Tree Search
 
-## The Gumbel-Max Trick
+You may recall that we recast MCTS as sampling in the last blogpost by using the optimal solution $\boldsymbol{\bar{\pi}}$ instead of the empirical visit distribution $\boldsymbol{\hat{\pi}}$. This begs the question: since pUCT was the only sequential step in MCTS, couldn't we just sample arbitrarily many times (say, $N$ times) from $\boldsymbol{\bar{\pi}}$, and independently evaluate the network for each sample? In fact, we can! This is the basis of _simple PMCTS_, where, at each iteration $i$, you simply sample and then evaluate $N$ independent "particles" in batch-parallel, and backpropagate all the observed returns.
 
-Recall that a _policy_ $\pi_{\theta}$ is a function $\mathcal{A}\times\mathcal{S}\to\Delta^{|\mathcal{A}|}$ that spits out a probability for each action-state pair, where $\mathcal{A, S}$ are the action and state-spaces respectively, and $\Delta^{|\mathcal{A}|}$ is the set of all probability distributions over $|\mathcal{A}|$ variables. Suppose that $\pi_{\theta}$ is derived from a neural network $f_{\theta}$, so that $\pi_{\theta}=\sigma\circ f_{\theta}$, where $\sigma$ is usually the _softmax_
-$$
-\operatorname{softmax}(z, \tau)=\left(\frac{\exp(z_{i}/\tau)}{\sum_{i=1}^{N}\exp(z_{i}/\tau)}\right)
-$$
-The effect of softmax can be seen by manipulating $\tau$: $\operatorname{softmax}(z,\tau)=(1/N)$ as $\tau\to\infty$ and $\operatorname{softmax}(x,\tau)=\mathbb{I}(i=\arg\max_{i}z_{i})$ as $\tau\to 0$
+## A Ghost in the Math
 
-To proceed, define the __standard Gumbel distribution__ over one variable as
+Let's try and justify our intutions by formalizing the backpropagation rule. Let $\nu_{i}^{n}(s_{t})$ be the observed return at iteration $i$ of the $n$th particle at the $t$th state through its trajectory. :aside[We're using superscripted variables, so this is _not_ raising $\nu_{i}(s_{t})$ to the $n$th power!] If these returns are independently and identically distributed:aside[And therefore uncorrelated] with mean $V^{\pi_{i}}(s_{t})$ and variance $\sigma_{i}(s_{t})$, then the mean particle return $\nu_{i}(s_{t})$ also has mean $V^{\pi_{i}}(s_{t})$ with reduced variance $\sigma_{i}(s_{t})/N_{i}(s_{t})$, where we're dividing by the total visits through $s_{t}$ at iteration $i$ by _all_ particles. The new node value $v_{i+1}(s_{t})$ is then
 $$
-\operatorname{Gumbel}(0,1)(z)=\exp(-(z+e^{-z}))
+\begin{align*}
+v_{i+1}(s_{t})&=\frac{M_{i}(s_{t})v_{i}(s_{t})+N_{i}(s_{t})\nu_{i}(s_{t})}{M_{i}(s_{t})+N_{i}(s_{t})}\\
+&=v_{i}(s_{t})+\frac{(\nu_{i}(s_{t})-v_{i}(s_{t}))N_{i}(s_{t})}{M_{i+1}(s_{t})}
+\end{align*}
 $$
-The result, then, is the statement that for $g_{1},\ldots,g_{n}\overset{\text{iid}}{\sim}\operatorname{Gumbel}(0,1)$ we have
-$$
-\arg\max_{i}(z_{i}+g_{i})\sim\operatorname{softmax}(z,1)
-$$
-By choosing the top-$k$ noisy $x_{j}$ _without replacement_, we then obtain a sequence of actions each sampled according to $\operatorname{softmax}(x,1)$. That's literally it!
+where $M_{i}(s_{t})$ is the cumulative visits through $s_{t}$ for _all_ iterations up to $i$. Seems like we've justified our intuitions right?
 
-:::details Proof
-The proof uses two easy facts (proof omitted): if $f$ and $F$ are the PDF and CDF of a standard Gumbel variable $g$ respectively, and $x_{j}=z_{j}+g_{j}$, we have
-$$
-\begin{gather*}
-\mathbb{P}(x_{j}\lt x)=F(x-z_{j})=\exp(-e^{z_{j}}e^{-x}) \\
-p_{x_{j}}(x)=f(x-z_{j})=e^{z_{j}}e^{-x}\exp(-e^{z_{j}}e^{-x})
-\end{gather*}
-$$
-Now choose some index $i$, and note that action $i$ is selected if and only if $x_{i}=x$ for some $x$ and $x_{j}\lt x$ for all $j\neq i$, so the probability of selecting this action overall is the integral
-$$
-\mathbb{P}(\text{choosing }{i})=\int_{-\infty}^{\infty}p_{x_{i}}(x)\prod_{j\neq i}\mathbb{P}(x_{j}\lt x)dx
-$$
-Using our facts from above, we get
-$$
-=\int_{-\infty}^{\infty}e^{z_{i}}e^{-x}\exp(-e^{z_{i}}e^{-x})\prod_{j\neq i}\exp(-e^{z_{j}}e^{-x})dx
-$$
-We may merge the exponential over action $i$ into the product and the product itself to get
-$$
-=e^{z_{i}}\int_{-\infty}^{\infty}e^{-x}\exp(-Ze^{-x})dx
-$$
-where $Z=\sum_{j=1}^{n}e^{z_{j}}$. Writing $t=e^{-x}$, so that $dt=-e^{-x}dx$ then yields
-$$
-=e^{z_{i}}\int_{0}^{\infty}e^{-Zt}dt=\frac{e^{z_{i}}}{Z}=\frac{e^{z_{i}}}{\sum_{j=1}^{n}e^{z_{j}}}
-$$
-as required. Since the normalizing constant $Z$ is only present inside the integral, it is never explicitly computed by the sampler.
-:::
+The thing is, two particles could follow the exact same trajectory through the search tree, in which case their returns are _fully_ correlated, and our update rule is broken!
 
-## Gumbel MCTS
+## Weighted PMCTS: A Fix
+
+There are two fixes: we need to first prevent identical trajectories by "flattening" the distribution from which actions are sampled (that is, the policy), and delete the duplicates that remain:aside[For instance, by masking out all but one of the duplicated returns]. For the former, we can parameterize the policy as $\pi(a_{t}|s_{t})=\operatorname{softmax}(\text{logits}_{t})$:aside[Which is defined as $$\operatorname{softmax}(x)=\frac{\exp(x_{i})}{\sum_{i}\exp(x_{i})}$$], in which case flattening corresponds to dividing all the logits by some constant $\eta\gt 1$:aside[Some viewers may recognize $\eta$ as the _softmax temperature_]. However, this ties the node statistics to a weaker policy :aside[Since the probability of good actions is lessened in favor of bad ones], so we can reweight them using the _sequential importance ratio_
+$$
+w_{t}^{n}=\prod_{\tau\leq t}\frac{\bar{\pi}_{i}(a^{n}_{\tau}|s^{n}_{\tau})}{\tilde{\pi}_{i}(a^{n}_{\tau}|s^{n}_{\tau})}=w_{t-1}\frac{\bar{\pi}_{i}(a^{n}_{t}|s^{n}_{t})}{\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})},\qquad\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})\propto\bar{\pi}_{i}(a^{n}_{t}|s^{n}_{t})^{\frac{1}{\eta}}
+$$
+The backpropagation then uses the average of all observed returns $\nu_{i}^{n}(s_{t})$ weighted by $w_{t}^{n}$, where we've made sure to delete duplicates.
+
+## Retrospective Reweighting
+
+We can go a step further and fix another problem general to all MCTS: overcommitment to catastrophic returns. Say you have some state $s_{t}$ where most actions are favorable except one, say $\tilde{a}_{t}$. If the node following $\tilde{a}_{t}$ is expanded, a sharp negative return is generated, which then contaminates the entire trajectory even if this action is entirely unlikely to be taken in practice. To fix this, we may pre-emptively compute the policy for the _next_ iteration $\bar{\pi}_{i+1}(a^{n}_{t}|s^{n}_{t})$ using the formula from [Grill et al. (2020)](https://arxiv.org/abs/2007.12509), and use _that_ in the importance ratio, so that
+$$
+w_{t}^{n}=w_{t-1}\frac{\bar{\pi}_{i+1}(a^{n}_{t}|s^{n}_{t})}{\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})}
+$$
+That's it!
+
+# Conclusion
+
+At this point, I've pretty much exhausted all that I'd like to say about MCTS, and will probably move to other topics. I hope you enjoyed!

@@ -322,7 +322,8 @@ body[data-page="index"] .frame {
     color: var(--muted);
 }
 
-.abstract p {
+.abstract p,
+.abstract div:where(.para) {
     margin: 0;
     font-size: 17px;
     line-height: 1.6;
@@ -839,7 +840,9 @@ body[data-page="index"] .frame {
 }
 
 .post-body p,
-.prose p {
+.post-body div:where(.para),
+.prose p,
+.prose div:where(.para) {
     margin: 0 0 18px;
     text-align: justify;
     hyphens: auto;
@@ -959,6 +962,139 @@ b {
     margin-right: 0.35em;
 }
 
+/* blocks in an aside: everything smaller and closer, and what is too wide for
+   the column scrolls */
+.post-body div.aside-note {
+    position: relative;
+}
+
+/* the number hangs to the left when there is no line of text for it to start */
+.post-body div.aside-note>.aside-num {
+    position: absolute;
+    top: 0;
+    right: 100%;
+    line-height: inherit;
+    vertical-align: baseline;
+}
+
+.post-body .aside-note :is(p, li, blockquote, figcaption) {
+    font-size: inherit;
+    line-height: inherit;
+    text-align: left;
+    hyphens: manual;
+}
+
+.post-body .aside-note :is(p, ul, ol, blockquote, figure, details, .table-scroll, .codehilite, .thm, .dfn, .rmk, .pf, .parallel, .dialogue, .epigraph, .marginfig) {
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+.post-body .aside-note li {
+    margin-bottom: 3px;
+}
+
+.post-body .aside-note mjx-container[display="true"] {
+    min-width: 0 !important; /* MathJax sets one on numbered equations */
+    margin: 10px 0 !important;
+}
+
+.post-body .aside-note>.aside-num+p>mjx-container[display="true"]:first-child {
+    margin-top: 0 !important;
+}
+
+.post-body .aside-note> :last-child,
+.post-body .aside-note :is(li, blockquote, .thm, .dfn, .rmk, .pf)> :last-child,
+.post-body .aside-note>p:last-child>mjx-container[display="true"]:last-child {
+    margin-bottom: 0 !important;
+}
+
+.post-body .aside-note .aside-heading {
+    color: var(--ink);
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.post-body .aside-note table {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.post-body .aside-note :is(th, td) {
+    padding: 5px 10px 5px 0;
+    font-size: 13px;
+}
+
+.post-body .aside-note :is(th, td):last-child {
+    padding-right: 0;
+}
+
+.post-body .aside-note .code-head {
+    padding: 3px 8px;
+    font-size: 10.5px;
+}
+
+.post-body .aside-note .copy-btn {
+    min-height: 22px;
+    padding: 0 6px;
+    font-size: 10.5px;
+}
+
+.post-body .aside-note .codehilite pre {
+    padding: 8px;
+    font-size: 11.5px;
+    line-height: 1.6;
+}
+
+.post-body .aside-note .fig-media {
+    padding: 10px;
+}
+
+.post-body .aside-note figcaption {
+    margin-top: 8px;
+}
+
+.post-body .aside-note blockquote {
+    margin-left: 12px;
+    margin-right: 0;
+}
+
+.post-body .aside-note :is(.thm, .dfn, .rmk, .parallel) {
+    padding: 8px 0;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.post-body .aside-note .parallel {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.post-body .aside-note .parallel-caption {
+    margin: 0 0 6px !important;
+}
+
+.post-body .aside-note summary {
+    padding: 5px 8px;
+    font-size: inherit;
+}
+
+.post-body .aside-note .details-body {
+    padding: 8px 8px 0;
+}
+
+.post-body .aside-note .marginfig {
+    float: none;
+    width: auto;
+    max-width: none;
+    margin-right: 0;
+}
+
+.post-body .aside-note hr {
+    margin: 12px 0;
+}
+
 /* footnotes */
 .footnote-ref {
     font-size: 12px;
@@ -1008,7 +1144,8 @@ b {
     font-variant-numeric: lining-nums tabular-nums;
 }
 
-.post-body .footnote li p {
+.post-body .footnote li p,
+.post-body .footnote li div:where(.para) {
     text-align: left;
 }
 
@@ -1038,6 +1175,7 @@ b {
 }
 
 .thm p,
+.thm div:where(.para),
 .thm li {
     font-style: italic;
 }
@@ -1218,7 +1356,8 @@ blockquote {
     padding: 0;
 }
 
-blockquote p {
+blockquote p,
+blockquote div:where(.para) {
     font-size: 22px;
     line-height: 1.45;
     font-style: italic;
@@ -1460,6 +1599,7 @@ a.gloss:hover {
 }
 
 .preview p,
+.preview div:where(.para),
 .preview li {
     text-align: left;
     hyphens: manual;
@@ -1772,7 +1912,8 @@ a.gloss:hover {
     line-height: 1.6;
 }
 
-.gloss-entry dd p {
+.gloss-entry dd p,
+.gloss-entry dd div:where(.para) {
     margin: 0 0 8px;
 }
 
@@ -1790,7 +1931,8 @@ a.gloss:hover {
     text-align: right;
 }
 
-.epigraph p {
+.epigraph p,
+.epigraph div:where(.para) {
     margin: 0;
     font-style: italic;
     text-align: right !important;
@@ -1953,7 +2095,8 @@ a.gloss:hover {
     font-style: italic;
 }
 
-.parallel p {
+.parallel p,
+.parallel div:where(.para) {
     text-align: left !important;
     hyphens: manual !important;
 }
@@ -1963,7 +2106,8 @@ a.gloss:hover {
     margin: 32px 0;
 }
 
-.dialogue p {
+.dialogue p,
+.dialogue div:where(.para) {
     margin: 0 0 10px;
 }
 
@@ -2189,8 +2333,10 @@ a.gloss:hover {
     }
 
     .post-body p,
+    .post-body div:where(.para),
     .post-body li,
     .prose p,
+    .prose div:where(.para),
     .prose li {
         text-align: left;
     }
@@ -2402,7 +2548,8 @@ a.gloss:hover {
         padding: 0;
     }
 
-    .post-article>.abstract p {
+    .post-article>.abstract p,
+    .post-article>.abstract div:where(.para) {
         font-size: 9pt;
         line-height: 1.45;
     }
@@ -2438,13 +2585,17 @@ a.gloss:hover {
         border-top: 0;
     }
 
-    .post-body p {
+    .post-body p,
+    .post-body div:where(.para) {
         margin: 0;
         orphans: 3;
         widows: 3;
     }
 
-    .post-body p+p {
+    .post-body p+p,
+    .post-body p+div:where(.para),
+    .post-body div:where(.para)+p,
+    .post-body div:where(.para)+div:where(.para) {
         text-indent: 1.2em;
     }
 
@@ -2549,7 +2700,8 @@ a.gloss:hover {
         margin: 8pt 1.5em;
     }
 
-    blockquote p {
+    blockquote p,
+    blockquote div:where(.para) {
         font-size: 10.5pt;
     }
 
@@ -2620,15 +2772,29 @@ a.gloss:hover {
         line-height: 1.4;
     }
 
-    .print-notes ol {
+    .print-notes>ol {
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .print-notes li {
+    .print-notes>ol>li {
         position: relative;
         padding-left: 1.6em;
+    }
+
+    .print-notes :is(p, li, table, th, td, blockquote, figcaption) {
+        font-size: inherit !important;
+        text-indent: 0 !important;
+    }
+
+    .table-scroll {
+        overflow: visible;
+    }
+
+    .print-notes :is(.codehilite, table, .parallel) {
+        margin: 3pt 0;
+        column-span: none !important;
     }
 
     .print-notes li .aside-num {
@@ -2673,13 +2839,21 @@ a.gloss:hover {
     }
 
     .post-body blockquote p,
+    .post-body blockquote div:where(.para),
     .post-body .dialogue p,
+    .post-body .dialogue div:where(.para),
     .post-body .parallel p,
+    .post-body .parallel div:where(.para),
     .post-body .epigraph p,
+    .post-body .epigraph div:where(.para),
     .post-body .footnote p,
+    .post-body .footnote div:where(.para),
     .post-body .thm p,
+    .post-body .thm div:where(.para),
     .post-body .dfn p,
-    .post-body .rmk p {
+    .post-body .dfn div:where(.para),
+    .post-body .rmk p,
+    .post-body .rmk div:where(.para) {
         text-indent: 0;
     }
 

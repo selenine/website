@@ -97,6 +97,9 @@
 
 // ── Blocks ──────────────────────────────────────────────────────────────────
 
+// a block's text size, or the text's own inside a note, which is set smaller
+#let in-note(size) = calc.min(size, if text.size <= 8pt { text.size } else { size })
+
 #let fig(body, caption: none, float: true) = figure(
   placement: if float { auto },
   kind: "figure", supplement: none, numbering: none,
@@ -146,10 +149,13 @@
   block(below: 13pt, plain(body))
 }
 
-#let quotation(body) = block(
-  above: 15pt, below: 15pt, inset: (x: 1.5em), breakable: false,
-  { set par(justify: false, leading: leading(10.5pt, 1.45)); set text(10.5pt, style: "italic"); plain(body) },
-)
+#let quotation(body) = context {
+  let size = in-note(10.5pt)
+  block(
+    above: 15pt, below: 15pt, inset: (x: 1.5em), breakable: false,
+    { set par(justify: false, leading: leading(size, 1.45)); set text(size, style: "italic"); plain(body) },
+  )
+}
 #let epigraph(body) = align(right, block(width: 60%, below: 16pt, align(left, quotation(body))))
 #let divider = block(above: 16pt, below: 16pt, width: 100%, align(center, line(length: 30%, stroke: hair(rule))))
 #let attribution(body) = block(above: 9pt, text(8.5pt, muted, style: "normal", body))
@@ -169,8 +175,8 @@
 #let keyword(it) = text(font: ("IBM Plex Mono Medm", mono), weight: 500, it)
 #let comment(it) = text(muted, style: "italic", it)
 
-#let data-table(columns, aligns, header, ..cells) = {
-  set text(8.5pt, number-width: "tabular")
+#let data-table(columns, aligns, header, ..cells) = context {
+  set text(in-note(8.5pt), number-width: "tabular")
   set par(justify: false, first-line-indent: 0pt)
   block(above: 13pt, below: 13pt, table(
     columns: (1fr,) * columns, align: aligns, inset: (x: 8pt, y: 6pt),
@@ -185,8 +191,8 @@
 #let parallel(caption, ..columns) = block(
   width: 100%, above: 13pt, below: 13pt, inset: (y: 8pt), breakable: false,
   stroke: (top: hair(ink), bottom: hair(rule)),
-  {
-    set text(9pt)
+  context {
+    set text(in-note(9pt))
     set par(justify: false, first-line-indent: 0pt)
     if caption != none { block(below: 8pt, text(8pt, muted, emph(caption))) }
     grid(columns: (1fr,) * columns.pos().len(), gutter: 14pt, ..columns)

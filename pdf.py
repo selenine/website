@@ -120,7 +120,9 @@ def string(s):
 
 def markup(s):
     """Plain text as Typst markup. Quotes are left alone, to be curled."""
-    s = re.sub(r"\s+", " ", s).replace("---", "—")
+    s = re.sub(r"\s+", " ", s)
+    s = re.sub(r"(?<!-)---(?!-)", "—", s)
+    s = re.sub(r"(?<!-)--(?!-)", "–", s)
     return re.sub(r"([\\`*_{}\[\]()#+\-.!$<>@=~/|:;,&%^])", r"\\\1", s)
 
 
@@ -186,7 +188,8 @@ class Converter:
         if "aside-ref" in node.classes or "aside-num" in node.classes:
             return ""
         if "aside-note" in node.classes:
-            return f"#footnote[{self.inline(node.kids).strip()}];"
+            body = self.blocks(node.kids) if node.tag == "div" else self.inline(node.kids)
+            return f"#footnote[{body.strip()}];"
         ref = node.kids[0] if node.tag == "sup" and node.kids else None
         if not (isinstance(ref, Node) and "footnote-ref" in ref.classes):
             return None
@@ -245,11 +248,11 @@ class Converter:
             loose.clear()
 
         for kid in kids:
-            if isinstance(kid, str) or kid.tag in INLINE:
+            if isinstance(kid, str) or kid.tag in INLINE or "aside-note" in kid.classes:
                 loose.append(kid)
                 continue
             flush()
-            if kid.tag == "p" and not kid.classes:
+            if "para" in kid.classes or kid.tag == "p" and not kid.classes:
                 source = kid.text().strip()
                 display = re.fullmatch(MATH_RE, source)
                 is_math = bool(display and (display["display"] or display["block"] or display["bracket"]))

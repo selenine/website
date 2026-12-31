@@ -32,7 +32,7 @@
             </button>
         </header>
         <main>
-            <article class="post"><header class="post-header"><p class="post-label">ML · Research note</p><h1 class="post-title">MCTS From First Principles</h1><p class="post-subtitle">It's just the chain rule!
+            <article class="post"><header class="post-header"><p class="post-label">ML · Research note</p><h1 class="post-title">MCTS From First Principles</h1><p class="post-subtitle">It’s just the chain rule!
 </p><dl class="byline" style="--cols: 3"><div><dt>Author</dt><dd>selena</dd></div><div><dt>Published</dt><dd class="num">2026-06-13 · 10 min</dd></div><div><dt>Source</dt><dd><a class="code-link" href="index.Rmd">index.Rmd</a> · <a class="print-link" href="assets/understanding-mcts-ii.pdf">PDF</a></dd></div></dl></header><div class="post-layout"><aside class="post-toc" id="post-toc" aria-label="Contents"><p class="toc-label">Contents</p><div class="toc">
 <ul>
 <li><a href="#setup-and-notation"><span class="secnum">1</span>Setup and Notation</a></li>
@@ -41,16 +41,16 @@
 <li><a href="#mcts-as-sampling"><span class="secnum">2.2</span>MCTS-as-Sampling</a></li>
 </ul>
 </li>
-<li><a href="#whats-next-extensions-to-mcts"><span class="secnum">3</span>What's Next: Extensions to MCTS</a></li>
+<li><a href="#whats-next-extensions-to-mcts"><span class="secnum">3</span>What’s Next: Extensions to MCTS</a></li>
 </ul>
 </div>
-</aside><div class="post-article"><div class="post-body"><p>Last time, we explored the core idea behind the machine learning algorithm known as Monte Carlo tree search, and noted that the core equation behind it (pUCT) was derived largely by experiment. However, there's since been progress in understanding it theoretically, and this sequel will focus on how one might derive it. <sup class="aside-ref">1</sup><span class="aside-note"><span class="aside-num">1</span>We largely follow the approach in <a href="https://arxiv.org/abs/2007.12509">Grill et al. (2020)</a>, for a deeper view, including generalizations to a broad family of algorithms, please have a read!</span></p>
+</aside><div class="post-article"><div class="post-body"><p>Last time, we explored the core idea behind the machine learning algorithm known as Monte Carlo tree search, and noted that the core equation behind it (pUCT) was derived largely by experiment. However, there’s since been progress in understanding it theoretically, and this sequel will focus on how one might derive it. <sup class="aside-ref">1</sup><span class="aside-note"><span class="aside-num">1</span>We largely follow the approach in <a href="https://arxiv.org/abs/2007.12509">Grill et al. (2020)</a>, for a deeper view, including generalizations to a broad family of algorithms, please have a read!</span></p>
 <h1 id="setup-and-notation" class="sec-1"><span class="secnum">1</span>Setup and Notation</h1>
-<p>In a slight change from last time (to something that's more in line with mainstream reinforcement learning literature), denote each state (such as a board position) by $x$, each action (such as a move) by $a$, and the policy value (or just policy) of $a$ at $x$ by $\pi_{\theta}(a|x)$, where $\theta$ parameterizes the policy. <sup class="aside-ref">2</sup><span class="aside-note"><span class="aside-num">2</span>For example, if $\pi$ was a neural network then $\theta$ lists its weights and biases</span>. Also, we'll note that policies are always expressed as probability distributions (simply by defining each state's value as a proportion of the total), which will allow for some nice tricks later on. Now, let's define $\hat{\pi}$ to be the <em>empirical visit distribution</em>, or the normalized visit counts for each action from a given state <sup class="aside-ref">3</sup><span class="aside-note"><span class="aside-num">3</span>The use of the policy-style notation $\hat{\pi}$ is intentional; this will turn out to be the target we're optimizing our policy towards</span></p>
+<p>In a slight change from last time (to something that’s more in line with mainstream reinforcement learning literature), denote each state (such as a board position) by $x$, each action (such as a move) by $a$, and the policy value (or just policy) of $a$ at $x$ by $\pi_{\theta}(a|x)$, where $\theta$ parameterizes the policy. <sup class="aside-ref">2</sup><span class="aside-note"><span class="aside-num">2</span>For example, if $\pi$ was a neural network then $\theta$ lists its weights and biases</span>. Also, we’ll note that policies are always expressed as probability distributions (simply by defining each state’s value as a proportion of the total), which will allow for some nice tricks later on. Now, let’s define $\hat{\pi}$ to be the <em>empirical visit distribution</em>, or the normalized visit counts for each action from a given state <sup class="aside-ref">3</sup><span class="aside-note"><span class="aside-num">3</span>The use of the policy-style notation $\hat{\pi}$ is intentional; this will turn out to be the target we’re optimizing our policy towards</span></p>
 <p>$$
 \hat{\pi}(a|x)=\frac{1+n(x,a)}{|\mathcal{A}|+\sum_{b}{n(x,b)}}
 $$</p>
-<p>You'll note that we've added $+1$ to the numerator, this will prevent a division by zero later on <sup class="aside-ref">4</sup><span class="aside-note"><span class="aside-num">4</span>It also disappears in the final result, so it doesn't matter that we've done this</span> Moving forward, we'll use the shorthand $n_{a}$ for $n(x,a)$ when $x$ is obvious, and $N(x)$ for the sum $\sum_{b}n_{b}$ (or the number of actions taken at all). Additionally, define the special constant $\lambda_{N}$ by</p>
+<p>You’ll note that we’ve added $+1$ to the numerator, this will prevent a division by zero later on <sup class="aside-ref">4</sup><span class="aside-note"><span class="aside-num">4</span>It also disappears in the final result, so it doesn’t matter that we’ve done this</span> Moving forward, we’ll use the shorthand $n_{a}$ for $n(x,a)$ when $x$ is obvious, and $N(x)$ for the sum $\sum_{b}n_{b}$ (or the number of actions taken at all). Additionally, define the special constant $\lambda_{N}$ by</p>
 <p>$$
 \lambda_{N}=c\cdot\frac{\sqrt{\sum_{b}n_{b}}}{|\mathcal{A}|+\sum_{b}n_{b}}
 $$</p>
@@ -76,25 +76,25 @@ $$</p>
 \mathrm{KL}[p,q]=\sum_{x}p(x)\log\left(\frac{p(x)}{q(x)}\right)
 $$</p>
 <h1 id="deriving-the-update-rule" class="sec-1"><span class="secnum">2</span>Deriving the Update Rule</h1>
-<p>Suppose we're given a "prior" policy $\boldsymbol{\pi_{\theta}}$ and a vector $\mathbf{q}$ of estimated values. Ideally, we'd like to base our actions on $\mathbf{q}$ directly, since, unlike the policy, they're updated live from the search. However, $\mathbf{q}$ is obtained from perhaps a few thousand positions, while $\boldsymbol{\pi_{\theta}}$ is fitted across millions of games. We can compromise by finding the best policy with respect to $\mathbf{q}$ using $\boldsymbol{\pi_{\theta}}$ as a reference point, formally:</p>
+<p>Suppose we’re given a “prior” policy $\boldsymbol{\pi_{\theta}}$ and a vector $\mathbf{q}$ of estimated values. Ideally, we’d like to base our actions on $\mathbf{q}$ directly, since, unlike the policy, they’re updated live from the search. However, $\mathbf{q}$ is obtained from perhaps a few thousand positions, while $\boldsymbol{\pi_{\theta}}$ is fitted across millions of games. We can compromise by finding the best policy with respect to $\mathbf{q}$ using $\boldsymbol{\pi_{\theta}}$ as a reference point, formally:</p>
 <p>$$
 \boldsymbol{\bar{\pi}}=\arg\max_{\mathbf{y}\in\Delta}\left[\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]\right]
 $$</p>
-<p>where $\Delta$ is the set of probability distributions (and hence policies) over $\mathcal{A}$. The KL-divergence penalizes $\mathbf{y}$ from straying too far from $\boldsymbol{\pi_{\theta}}$, and $\lambda$ controls its strength. <sup class="aside-ref">5</sup><span class="aside-note"><span class="aside-num">5</span>This is why it's useful to express policies as distributions! Otherwise we couldn't use the KL-divergence</span></p>
+<p>where $\Delta$ is the set of probability distributions (and hence policies) over $\mathcal{A}$. The KL-divergence penalizes $\mathbf{y}$ from straying too far from $\boldsymbol{\pi_{\theta}}$, and $\lambda$ controls its strength. <sup class="aside-ref">5</sup><span class="aside-note"><span class="aside-num">5</span>This is why it’s useful to express policies as distributions! Otherwise we couldn’t use the KL-divergence</span></p>
 <p>MCTS, on the other hand, only increments the visit count $n_{a}$ of the action $a$ it chooses, so a natural question is finding the <em>best</em> increment possible. If we write the objective as</p>
 <p>$$
 f(\mathbf{y})=\mathbf{q}^{\top}\mathbf{y}-\lambda\mathrm{KL}[\boldsymbol{\pi_{\theta}},\mathbf{y}]
 $$</p>
-<p>we'd then like to solve</p>
+<p>we’d then like to solve</p>
 <p>$$
 \arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}
 $$</p>
-<p>where we've frozen $\mathbf{q}$ and $\lambda$ to indicate that we're finding the right $a$ with respect <em>where we are right now</em>. Also, we're incrementing this objective with respect to the <em>visit distribution</em> $\boldsymbol{\hat{\pi}}$, since that's what pUCT actually changes. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span>You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you'll see, this is the direction in which the discrete version updates too!</span></p>
+<p>where we’ve frozen $\mathbf{q}$ and $\lambda$ to indicate that we’re finding the right $a$ with respect <em>where we are right now</em>. Also, we’re incrementing this objective with respect to the <em>visit distribution</em> $\boldsymbol{\hat{\pi}}$, since that’s what pUCT actually changes. <sup class="aside-ref">6</sup><span class="aside-note"><span class="aside-num">6</span>You might have noticed that this implies $n_{a}$ is continuous, but the point of this step is to merely choose the direction in which to update. As you’ll see, this is the direction in which the discrete version updates too!</span></p>
 <p>Since $f$ depends on $n_{a}$ only through $\boldsymbol{\hat{\pi}}$, the computation itself is a simple application of the multivariate chain rule. First, note that in</p>
 <p>$$
 \frac{\partial}{\partial n_{a}}\left(\frac{1+n_{b}}{|\mathcal{A}|+\sum_{c}{n_{c}}}\right)
 $$</p>
-<p>the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ <em>somewhere</em>). Writing $\delta_{ab}$ for the "increment function" <sup class="aside-ref">7</sup><span class="aside-note"><span class="aside-num">7</span>Better known as the <em>Kronecker delta</em></span> that equals $1$ if $b=a$ and $0$ if not, we get that</p>
+<p>the numerator changes only when $b=a$, while the denominator changes every time (since $c$ equals $a$ <em>somewhere</em>). Writing $\delta_{ab}$ for the “increment function” <sup class="aside-ref">7</sup><span class="aside-note"><span class="aside-num">7</span>Better known as the <em>Kronecker delta</em></span> that equals $1$ if $b=a$ and $0$ if not, we get that</p>
 <p>$$
 \frac{\partial\hat{\pi}(b)}{\partial n_{a}}=\frac{\delta_{ab}(|\mathcal{A}|+N)-(n_{b}+1)}{(|\mathcal{A}|+N)^{2}}=\frac{\delta_{ab}-\hat{\pi}(b)}{|\mathcal{A}|+N}
 $$</p>
@@ -120,7 +120,7 @@ $$</p>
 <p>$$
 \frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\frac{1}{|\mathcal{A}|+N}\left[\left(q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right)-\left(\mathbf{q}^{\top}\boldsymbol{\hat{\pi}}+\lambda\right)\right]
 $$</p>
-<p>We're left with interpreting what the maximizing action <em>actually does</em>. First, observe that the second bracket depends on the visit counts but <em>is the same for every action</em>, so we can subtract it without changing the optimal action. Likewise, the multiplier $\frac{1}{|\mathcal{A}|+N}$ is also the same for every action while also being positive, so we may also drop it without changing the result. This gives</p>
+<p>We’re left with interpreting what the maximizing action <em>actually does</em>. First, observe that the second bracket depends on the visit counts but <em>is the same for every action</em>, so we can subtract it without changing the optimal action. Likewise, the multiplier $\frac{1}{|\mathcal{A}|+N}$ is also the same for every action while also being positive, so we may also drop it without changing the result. This gives</p>
 <p>$$
 \arg\max_{a}\frac{\partial f(\boldsymbol{\hat{\pi}})}{\partial n_{a}}=\arg\max_{a}\left[q_{a}+\lambda\frac{\pi_{\theta}(a)}{\hat{\pi}(a)}\right]
 $$</p>
@@ -164,8 +164,8 @@ $$</p>
 </div>
 </details>
 <p>But this means we can improve on pUCT simply by sampling from $\boldsymbol{\bar{\pi}}$ instead of $\boldsymbol{\hat{\pi}}$, as Grill et al. (2020) do, so our theory was worth it after all.</p>
-<h1 id="whats-next-extensions-to-mcts" class="sec-1"><span class="secnum">3</span>What's Next: Extensions to MCTS</h1>
-<p>Having covered the core of how Monte Carlo tree search works, I'd next like to explore how it's been extended and improved over the years. Specifically, I plan to cover how we can use the MCTS-as-sampling idea to efficiently parallelize it across GPUs. See you then!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">← Previous</span>Exploring Monte Carlo Tree Search</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">contents</button>
+<h1 id="whats-next-extensions-to-mcts" class="sec-1"><span class="secnum">3</span>What’s Next: Extensions to MCTS</h1>
+<p>Having covered the core of how Monte Carlo tree search works, I’d next like to explore how it’s been extended and improved over the years. Specifically, I plan to cover how we can use the MCTS-as-sampling idea to efficiently parallelize it across GPUs. See you then!</p></div><nav class="post-nav" aria-label="More posts"><a class="post-nav-older" href="../2026-06-08-understanding-mcts-i/index.html"><span class="post-nav-label">← Previous</span>Exploring Monte Carlo Tree Search</a><a class="post-nav-newer" href="../2026-11-15-understanding-mcts-iii/index.html"><span class="post-nav-label">Next →</span>Parallelizing MCTS with Particles</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article><button class="toc-toggle" id="toc-toggle" type="button" aria-controls="post-toc" aria-expanded="false">contents</button>
         </main>
         <footer class="site-footer">
             <span>&copy; 2026 selena</span>
