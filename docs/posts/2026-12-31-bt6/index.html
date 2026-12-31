@@ -602,8 +602,8 @@
 <p>The pair stream isn’t updated at all (presumably to constantly reinject the attack graph), but the edge stream is updated through its own “transformer” blocks. After reading the logits from each head, the block predicts a gate, 64 logits and a value which are used in a straightforward “attention” computation: for each edge $e_{ij}$ you compute</p>
 <p>$$
 \begin{gather*}
-A_{ij}&amp;=\operatorname{softmax}(\text{logits})+\sigma(\text{gate})\\
-e_{ij}&amp;\mathrel{+}=\sum_{k\in\text{64 squares}}A_{ik}v_{kj}+\text{the same thing backwards}
+A_{ij}=\operatorname{softmax}(\text{logits})+\sigma(\text{gate})\\
+e_{ij}\mathrel{+}=\sum_{k\in\text{64 squares}}A_{ik}v_{kj}+\text{the same thing backwards}
 \end{gather*}
 $$</p>
 <p>Unlike Evoformer however, this isn’t “true” attention, since the scores are generated individually from each pair instead of from the interactions between pairs.</p>
