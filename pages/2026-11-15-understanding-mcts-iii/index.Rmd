@@ -32,7 +32,11 @@ There are two fixes: we need to first prevent identical trajectories by "flatten
 $$
 w_{t}^{n}=\prod_{\tau\leq t}\frac{\bar{\pi}_{i}(a^{n}_{\tau}|s^{n}_{\tau})}{\tilde{\pi}_{i}(a^{n}_{\tau}|s^{n}_{\tau})}=w_{t-1}\frac{\bar{\pi}_{i}(a^{n}_{t}|s^{n}_{t})}{\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})},\qquad\tilde{\pi}_{i}(a^{n}_{t}|s^{n}_{t})\propto\bar{\pi}_{i}(a^{n}_{t}|s^{n}_{t})^{\frac{1}{\eta}}
 $$
-The backpropagation then uses the average of all observed returns $\nu_{i}^{n}(s_{t})$ weighted by $w_{t}^{n}$, where we've made sure to delete duplicates.
+The backpropagation then uses the average of all observed returns $\nu_{i}^{n}(s_{t})$ weighted by $w_{t}^{n}$, where we've made sure to delete duplicates. To update to $v_{i}(s_{t})$ itself, we may use the _effective sample size estimator_ $\mathbb{V}(\nu_{i}(s_{t})\approx\sum_{n}(w_{T}^{n}(s_{t}))^{2}$, and update via
+$$
+v_{i+1}(s_{t})=v_{i}(s_{t})+\frac{(\nu_{i}(s_{t})-v_{i}(s_{t}))\operatorname{ESS}_{i}(s_{t})}{M_{i+1}(s_{t})}
+$$
+where $M_{i+1}(s_{t})$ is now the cumulative effective sample size
 
 ## Retrospective Reweighting
 
