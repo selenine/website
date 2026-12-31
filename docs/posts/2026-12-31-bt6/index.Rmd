@@ -25,7 +25,7 @@ The pair stream isn't updated at all (presumably to constantly reinject the atta
 $$
 \begin{gather*}
 A_{ij}&=\operatorname{softmax}(\text{logits})+\sigma(\text{gate})\\
-e_{ij}\mathrel{+}=\sum_{k\in\text{64 squares}}A_{ik}v_{kj}+\text{the same thing backwards}
+e_{ij}&\mathrel{+}=\sum_{k\in\text{64 squares}}A_{ik}v_{kj}+\text{the same thing backwards}
 \end{gather*}
 $$
 Unlike Evoformer however, this isn't "true" attention, since the scores are generated individually from each pair instead of from the interactions between pairs.

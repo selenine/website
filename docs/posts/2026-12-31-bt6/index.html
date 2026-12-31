@@ -603,7 +603,7 @@
 <p>$$
 \begin{gather*}
 A_{ij}&amp;=\operatorname{softmax}(\text{logits})+\sigma(\text{gate})\\
-e_{ij}\mathrel{+}=\sum_{k\in\text{64 squares}}A_{ik}v_{kj}+\text{the same thing backwards}
+e_{ij}&amp;\mathrel{+}=\sum_{k\in\text{64 squares}}A_{ik}v_{kj}+\text{the same thing backwards}
 \end{gather*}
 $$</p>
 <p>Unlike Evoformer however, this isn’t “true” attention, since the scores are generated individually from each pair instead of from the interactions between pairs.</p>
