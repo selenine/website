@@ -59,32 +59,32 @@
 
 
 <foreignObject x="-69.609374" y="-96" width="102.046874" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo lbl">$W$</div></foreignObject>
-<foreignObject x="32.4375" y="-30.586" width="25.5115" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo op">$\times$</div></foreignObject>
+<foreignObject x="32.4375" y="-30.586" width="25.5115" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo op">$times$</div></foreignObject>
 <foreignObject x="57.949" y="-96" width="25.512" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo lbl">$x$</div></foreignObject>
 <foreignObject x="83.461" y="-30.586" width="51.027" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo op">$=$</div></foreignObject>
 <foreignObject x="134.488" y="-96" width="176.032" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo lbl">output</div></foreignObject>
-<foreignObject x="-69.609374" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{00}$</div></foreignObject>
-<foreignObject x="-44.0977" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{01}$</div></foreignObject>
-<foreignObject x="-18.5859" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{02}$</div></foreignObject>
-<foreignObject x="6.9258" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{03}$</div></foreignObject>
-<foreignObject x="-69.609374" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{10}$</div></foreignObject>
-<foreignObject x="-44.0977" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{11}$</div></foreignObject>
-<foreignObject x="-18.5859" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{12}$</div></foreignObject>
-<foreignObject x="6.9258" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{13}$</div></foreignObject>
-<foreignObject x="-69.609374" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{20}$</div></foreignObject>
-<foreignObject x="-44.0977" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{21}$</div></foreignObject>
-<foreignObject x="-18.5859" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{22}$</div></foreignObject>
-<foreignObject x="6.9258" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{23}$</div></foreignObject>
-<foreignObject x="-69.609374" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{30}$</div></foreignObject>
-<foreignObject x="-44.0977" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{31}$</div></foreignObject>
-<foreignObject x="-18.5859" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{32}$</div></foreignObject>
-<foreignObject x="6.9258" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{33}$</div></foreignObject>
+<foreignObject x="-69.609374" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_00$</div></foreignObject>
+<foreignObject x="-44.0977" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_01$</div></foreignObject>
+<foreignObject x="-18.5859" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_02$</div></foreignObject>
+<foreignObject x="6.9258" y="-69.609374" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_03$</div></foreignObject>
+<foreignObject x="-69.609374" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_10$</div></foreignObject>
+<foreignObject x="-44.0977" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_11$</div></foreignObject>
+<foreignObject x="-18.5859" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_12$</div></foreignObject>
+<foreignObject x="6.9258" y="-44.0977" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_13$</div></foreignObject>
+<foreignObject x="-69.609374" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_20$</div></foreignObject>
+<foreignObject x="-44.0977" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_21$</div></foreignObject>
+<foreignObject x="-18.5859" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_22$</div></foreignObject>
+<foreignObject x="6.9258" y="-18.5859" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_23$</div></foreignObject>
+<foreignObject x="-69.609374" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_30$</div></foreignObject>
+<foreignObject x="-44.0977" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_31$</div></foreignObject>
+<foreignObject x="-18.5859" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_32$</div></foreignObject>
+<foreignObject x="6.9258" y="6.9258" width="25.5117" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_33$</div></foreignObject>
 <foreignObject x="57.949" y="-69.609374" width="25.512" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$x_0$</div></foreignObject>
 <foreignObject x="57.949" y="-44.0977" width="25.512" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$x_1$</div></foreignObject>
 <foreignObject x="57.949" y="-18.5859" width="25.512" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$x_2$</div></foreignObject>
 <foreignObject x="57.949" y="6.9258" width="25.512" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$x_3$</div></foreignObject>
-<foreignObject x="134.488" y="-69.609374" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{00}x_0+w_{01}x_1+w_{02}x_2+w_{03}x_3$</div></foreignObject>
-<foreignObject x="134.488" y="-44.0977" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{10}x_0+w_{11}x_1+w_{12}x_2+w_{13}x_3$</div></foreignObject>
-<foreignObject x="134.488" y="-18.5859" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{20}x_0+w_{21}x_1+w_{22}x_2+w_{23}x_3$</div></foreignObject>
-<foreignObject x="134.488" y="6.9258" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_{30}x_0+w_{31}x_1+w_{32}x_2+w_{33}x_3$</div></foreignObject>
+<foreignObject x="134.488" y="-69.609374" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_00 x_0 + w_01 x_1 + w_02 x_2 + w_03 x_3$</div></foreignObject>
+<foreignObject x="134.488" y="-44.0977" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_10 x_0 + w_11 x_1 + w_12 x_2 + w_13 x_3$</div></foreignObject>
+<foreignObject x="134.488" y="-18.5859" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_20 x_0 + w_21 x_1 + w_22 x_2 + w_23 x_3$</div></foreignObject>
+<foreignObject x="134.488" y="6.9258" width="176.032" height="25.5117"><div xmlns="http://www.w3.org/1999/xhtml" class="fo res">$w_30 x_0 + w_31 x_1 + w_32 x_2 + w_33 x_3$</div></foreignObject>
 </g></svg>

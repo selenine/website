@@ -1,6 +1,6 @@
 /* Matrix diagrams (diagrams/*.svg). Cell grid in muted hairlines, highlighted
-   cells on wash/rule grounds; labels are HTML in foreignObject so MathJax can
-   typeset them. Colours come from the theme tokens. */
+   cells on wash/rule grounds; labels are HTML in foreignObject, so they can
+   have maths in them. Colours come from the theme tokens. */
 
 .fig-media svg .grid {
   stroke: var(--muted);
@@ -46,6 +46,7 @@
   font-size: 13px;
 }
 
-.fig-media svg .fo .MathJax {
-  margin: 0 !important;
+/* to match the monospace labels, which are larger for their size */
+.fig-media svg .fo math {
+  font-size: 1.2em;
 }

@@ -81,9 +81,9 @@
     head.appendChild(btn);
     block.insertBefore(head, block.firstChild);
     btn.addEventListener('click', function () {
-      var src = block.querySelector('pre:not(.knitr-out) code') || block.querySelector('pre');
+      var src = block.querySelector('pre:not(.code-output) code') || block.querySelector('pre');
       if (!src) return;
-      navigator.clipboard.writeText(src.innerText).catch(function () {});
+      navigator.clipboard.writeText(src.textContent).catch(function () {});
       btn.textContent = 'copied';
       setTimeout(function () { btn.textContent = 'copy'; }, 1400);
     });
@@ -139,7 +139,7 @@
       head.querySelector('b').textContent = g.term;
       frag.appendChild(head);
       var body = document.createElement('div');
-      body.innerHTML = g.html;
+      body.innerHTML = g.html.replace(/SSGROOT\//g, window.__ROOT_REL__ || '');
       frag.appendChild(body);
       if (g.uses > 1) {
         var uses = document.createElement('p');
@@ -186,9 +186,6 @@
     box.innerHTML = '';
     box.appendChild(content);
     box.hidden = false;
-    if (window.MathJax && MathJax.typesetPromise && link.classList.contains('gloss')) {
-      MathJax.typesetPromise([box]).catch(function () {});
-    }
     current = link;
     link.setAttribute('aria-describedby', 'preview');
     var r = link.getBoundingClientRect();
@@ -241,7 +238,7 @@
       d.open = true;
       opened.push(d);
     });
-    var asides = document.querySelectorAll('.post-body .aside-note');
+    var asides = document.querySelectorAll('.post-body .aside-note:not(.is-unnumbered)');
     var body = document.querySelector('.post-body');
     if (!asides.length || !body) return;
     notes = document.createElement('section');

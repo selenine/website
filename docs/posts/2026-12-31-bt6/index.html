@@ -12,8 +12,7 @@
         rel="stylesheet">
     <link rel="preload" href="../../fonts/NCMBook-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="../../style.css">
-    <link rel="stylesheet" href="style.css">
-    <script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],tags:"ams"},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script><script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <link rel="stylesheet" href="style.css"><link rel="preload" href="../../fonts/NCMMath-Book.woff2" as="font" type="font/woff2" crossorigin>
     <script>(function () {try {var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t);} catch (e) { } })();</script>
     <script>window.__ROOT_REL__ = "../../";</script>
 </head>
@@ -32,8 +31,7 @@
             </button>
         </header>
         <main>
-            <article class="post post--note"><div class="post-layout"><div class="toc-spacer" aria-hidden="true"></div><div class="post-article"><header class="note-header"><p class="post-label">Note · Computer chess</p><h1 class="note-title">Lc0 Upgraded</h1><p class="note-meta">2026-12-31 · 2 min</p></header><div class="post-body"><p>Recently I was made aware that the folks developing the chess engine <a href="https://lczero.org/">Leela</a> trained a new main network BT6 (which avoids the mistakes of BT5 and actually gains over BT4), and I’m struck by how much it mirrors Evoformer – the triplet mechanism is distinctly reminiscent of triangle attention, and so is having separate square (node), pair and edge embeddings.</p>
-<figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="610" height="700" viewBox="0 0 610 700" role="img" data-themed="true">
+            <article class="post post--note"><div class="post-layout"><div class="toc-spacer" aria-hidden="true"></div><div class="post-article"><header class="note-header"><p class="post-label">Note · Computer chess</p><h1 class="note-title">Lc0 Upgraded</h1><p class="note-meta">2026-12-31 · 2 min</p></header><div class="post-body"><p>Recently I was made aware that the folks developing the chess engine <a href="https://lczero.org/">Leela</a> trained a new main network BT6 (which avoids the mistakes of BT5 and actually gains over BT4), and I’m struck by how much it mirrors Evoformer – the triplet mechanism is distinctly reminiscent of triangle attention, and so is having separate square (node), pair and edge embeddings.</p><figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="610" height="700" viewBox="0 0 610 700" role="img" data-themed="true">
   <title>BT6 encoder block</title>
   <desc>Attention: the normalised square stream gives Q, K, V and an output gate G. The logits QK-transpose over root d_h gain a term from the attack graph E and one from the pair stream Z, are scaled by t_n, then pass three doors read from the edge state e: an added term, a scale, and, after the softmax, a gate. The logits before the softmax also go to the edge-stream update. The attended values are gated by 2 sigma of G, projected, scaled by alpha and added to the stream. A sigmoid-gated feed-forward layer follows in the same way.</desc>
 
@@ -185,9 +183,7 @@
   <text x="492" y="614">Sigmoid-gated</text>
   <text x="492" y="631">FFN</text>
   <text x="35" y="694">to next block</text>
-</svg></div><figcaption><b>Figure 1.</b> The encoder block</figcaption></figure>
-<p>Each block (above) is a combination of a sigmoid-gated FFN (“SiGLU”?) fed by heavily modified gated MHA, whereby each QK logit is modulated by the pair embeddings (encoding whether this square involves a pin, x-ray, etc) and then a seemingly AdaLN-style scale-shift-gain modulation from the edge stream sandwiching the softmax. The block itself uses pre-norm (finally!) with variable output weighting, which should help control the variance of later layers.</p>
-<figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="610" height="404" viewBox="0 0 610 404" role="img" data-themed="true">
+</svg></div><figcaption><b>Figure 1.</b> The encoder block</figcaption></figure><p>Each block (above) is a combination of a sigmoid-gated FFN (“SiGLU”?) fed by heavily modified gated MHA, whereby each QK logit is modulated by the pair embeddings (encoding whether this square involves a pin, x-ray, etc) and then a seemingly AdaLN-style scale-shift-gain modulation from the edge stream sandwiching the softmax. The block itself uses pre-norm (finally!) with variable output weighting, which should help control the variance of later layers.</p><figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="610" height="404" viewBox="0 0 610 404" role="img" data-themed="true">
   <title>BT6 pair embedding</title>
   <desc>Followed for one pair of squares, i = g5 and j = f6. Of the 34 relations, two hold for it, attacks and pin ray reversed; each picks its learned vector from the table P. The offset between the squares, minus one rank and plus one file, picks a vector from the 15 by 15 table T. The three vectors are added and rms-normalised. This is done twice, with separate P and T: once for the pair stream Z, which is fixed and read by every block and the policy head, and once for e0, the start of the edge stream.</desc>
   <defs>
@@ -342,9 +338,7 @@
   <text class="note" x="494" y="356">64 × 64 × <tspan font-style="italic">d</tspan><tspan dy="3" font-size="74%" font-style="italic">e</tspan></text>
   <text class="note" x="476" y="374">start of the</text>
   <text class="note" x="476" y="391">edge stream</text>
-</svg></div><figcaption><b>Figure 2.</b> Pair embedding generation</figcaption></figure>
-<p>To generate the edge and pair embeddings, BT6 forms an attack graph of relevant square-square relations in the current position, and generates an embedding for each combination of squares, which are then summed. Notably, the net learns separate embeddings for the forward (“$A$ attacks $B$”) and backward (“$B$ is attacked by $A$”) since those are, of course, different things. Interestingly, this is where the net now gets its positional information from – smolgen is not required.</p>
-<figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="610" height="366" viewBox="0 0 610 366" role="img" data-themed="true">
+</svg></div><figcaption><b>Figure 2.</b> Pair embedding generation</figcaption></figure><p>To generate the edge and pair embeddings, BT6 forms an attack graph of relevant square-square relations in the current position, and generates an embedding for each combination of squares, which are then summed. Notably, the net learns separate embeddings for the forward (“<math><mi>𝐴</mi></math> attacks <math><mi>𝐵</mi></math>”) and backward (“<math><mi>𝐵</mi></math> is attacked by <math><mi>𝐴</mi></math>”) since those are, of course, different things. Interestingly, this is where the net now gets its positional information from – smolgen is not required.</p><figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="610" height="366" viewBox="0 0 610 366" role="img" data-themed="true">
   <title>BT6 square embedding</title>
   <desc>Followed for one square. Its 112 input numbers are joined with a position code, which a linear map of the first 12 planes, the pieces on the whole board, gives for each of the 64 squares. The joined vector passes a linear layer with activation, a LayerNorm, a learned scale m and shift s, and a gated feed-forward layer scaled by c and added back, then a last LayerNorm. The result is one row of x, 64 by d, which goes to block 0.</desc>
 
@@ -516,9 +510,7 @@
   <text x="446" y="257"><tspan font-style="italic">x</tspan></text>
   <text class="note" x="460" y="257">64 × <tspan font-style="italic">d</tspan></text>
   <text x="543" y="298.5">to block 0</text>
-</svg></div><figcaption><b>Figure 3.</b> Square embedding generation</figcaption></figure>
-<p>The square embeddings are generated more conventionally, though confusingly Lc0 uses seemingly conv-era terminology involving “input planes”. In simple terms, each square starts with a 112-dimensional vector of handcrafted features which is then fed through a series of linear layers (with appropriate normalization and modulation) to produce the embedding. Global information comes from feeding the first 12 features (encoding piece occupancy) into a linear layer and then concatenating, further obviating smolgen.</p>
-<figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="520" height="430" viewBox="0 0 520 430" role="img" data-themed="true">
+</svg></div><figcaption><b>Figure 3.</b> Square embedding generation</figcaption></figure><p>The square embeddings are generated more conventionally, though confusingly Lc0 uses seemingly conv-era terminology involving “input planes”. In simple terms, each square starts with a 112-dimensional vector of handcrafted features which is then fed through a series of linear layers (with appropriate normalization and modulation) to produce the embedding. Global information comes from feeding the first 12 features (encoding piece occupancy) into a linear layer and then concatenating, further obviating smolgen.</p><figure><div class="fig-media"><svg xmlns="http://www.w3.org/2000/svg" width="520" height="430" viewBox="0 0 520 430" role="img" data-themed="true">
   <title>BT6 edge-stream update</title>
   <desc>After a chosen block, three terms are added in turn to the edge state e_ij: a readback of that block’s attention logits L, which come in from the block, triplet attention over intermediate squares k in both directions, and a ReLU feed-forward layer that reads e_ij and its transpose e_ji. The last two read the state through an rms norm, and the result is rms-normalised before the next block.</desc>
 
@@ -598,19 +590,10 @@
   <text x="108" y="318.8" text-anchor="middle">rms</text>
   <text x="40" y="387.8" text-anchor="middle">rms</text>
   <text x="52" y="420">to next block</text>
-</svg></div><figcaption><b>Figure 4.</b> Updating the edge stream</figcaption></figure>
-<p>The pair stream isn’t updated at all (presumably to constantly reinject the attack graph), but the edge stream is updated through its own “transformer” blocks. After reading the logits from each head, the block predicts a gate, 64 logits and a value which are used in a straightforward “attention” computation: for each edge $e_{ij}$ you compute</p>
-<p>$$
-\begin{gather*}
-A_{ij}=\operatorname{softmax}(\text{logits})+\sigma(\text{gate})\\
-e_{ij}\mathrel{+}=\sum_{k\in\text{64 squares}}A_{ik}v_{kj}+\text{the same thing backwards}
-\end{gather*}
-$$</p>
-<p>Unlike Evoformer however, this isn’t “true” attention, since the scores are generated individually from each pair instead of from the interactions between pairs.</p>
-<p>If I had to guess, the relationship to AlphaFold, even if coincidental, might stem from the latter’s formulation of structure prediction as a 3D graph inference problem, which shares some similarity with the attack graphs in chess?</p></div><nav class="post-nav" aria-label="More notes"><a class="post-nav-older" href="../2026-12-27-max-rl/index.html"><span class="post-nav-label">← Previous note</span>Maximum-Likelihood RL</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article>
+</svg></div><figcaption><b>Figure 4.</b> Updating the edge stream</figcaption></figure><p>The pair stream isn’t updated at all (presumably to constantly reinject the attack graph), but the edge stream is updated through its own “transformer” blocks. After reading the logits from each head, the block predicts a gate, 64 logits and a value which are used in a straightforward “attention” computation: for each edge <math><msub><mi>𝑒</mi><mrow><mi>𝑖</mi><mi>𝑗</mi></mrow></msub></math> you compute</p><div class="equation"><math display="block"><mtable class="multiline-equation"><mtr><mtd><msub><mi>𝐴</mi><mrow><mi>𝑖</mi><mi>𝑗</mi></mrow></msub><mo>=</mo><mo form="prefix" lspace="0em" rspace="0em">softmax</mo><mrow><mo stretchy="false">(</mo><mtext>logits</mtext><mo stretchy="false">)</mo></mrow><mo>+</mo><mi>𝜎</mi><mrow><mo stretchy="false">(</mo><mtext>gate</mtext><mo stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd><msub><mi>𝑒</mi><mrow><mi>𝑖</mi><mi>𝑗</mi></mrow></msub><mspace width="0.2777777777777778em" /><mtext>+=</mtext><mspace width="0.2777777777777778em" /><munder><mo form="prefix" lspace="0em">∑</mo><mrow><mi>𝑘</mi><mo lspace="0em" rspace="0em">∈</mo><mspace width="0.2222em" /><mtext>64 squares</mtext></mrow></munder><msub><mi>𝐴</mi><mrow><mi>𝑖</mi><mi>𝑘</mi></mrow></msub><msub><mi>𝑣</mi><mrow><mi>𝑘</mi><mi>𝑗</mi></mrow></msub><mo>+</mo><mtext>the same thing backwards</mtext></mtd></mtr></mtable></math></div><p>Unlike Evoformer however, this isn’t “true” attention, since the scores are generated individually from each pair instead of from the interactions between pairs.</p><p>If I had to guess, the relationship to AlphaFold, even if coincidental, might stem from the latter’s formulation of structure prediction as a 3D graph inference problem, which shares some similarity with the attack graphs in chess?</p></div><nav class="post-nav" aria-label="More notes"><a class="post-nav-older" href="../2026-12-27-max-rl/index.html"><span class="post-nav-label">← Previous note</span>Maximum-Likelihood RL</a></nav></div><div class="post-margin" aria-hidden="true"></div></div></article>
         </main>
         <footer class="site-footer">
-            <span>&copy; 2026 selena</span>
+            <span>&copy; 2027 selena</span>
             <nav class="footer-links" aria-label="Elsewhere"><span class="contact"><span class="contact-key">mail</span><a href="mailto:aletheia1674@gmail.com">aletheia1674@gmail.com</a></span><span class="contact"><span class="contact-key">git</span><a href="https://github.com/selenine">selenine</a></span></nav>
         </footer>
     </div>

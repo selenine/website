@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ssg.py — minimal static site generator
+ssg.py — minimal static site generator, for posts written in Typst
 
 Usage:
   python ssg.py build          build site → docs/
@@ -10,55 +10,62 @@ Usage:
   Posts marked "draft: true" are left out of build and serve; add --all to
   include them.
 
-  Each post also gets a PDF, posts/<slug>/assets/<name>.pdf, made with Typst
-  (see pdf.py). Without Typst its PDF button prints from the browser instead.
+  Each post also gets a PDF, posts/<slug>/assets/<name>.pdf (see pdf.py).
+  theme/web.typ and theme/pdf.typ make the page and the paper of the same source.
 
 Source layout:
   config.yml                   site metadata + nav
   reading.yml                  reading list (optional) → reading.html
   glossary.yml                 glossary terms (optional) → glossary.html
-  pages/about.md               static pages
+  pages/about.typ              static pages
   pages/YYYY-MM-DD-slug/       post directory
-    index.Rmd                  post content (YAML frontmatter + R Markdown)
-    figures/                   knitr figure output (auto-generated)
+    index.typ                  post content
     assets/                    static images, etc.
 
-Front matter (all optional except title):
-  draft: true                  unfinished: only built with --all
-  kind: research note | essay | note
-  field, description, abstract, affiliation, code, lead_figure, lead_caption
-  series: "Name"   part: 2   series_upcoming: ["Title of a later part"]
-  revisions:       - {date: 2027-01-10, note: "Corrected the constant in Theorem 1."}
-  from: slug       became: slug          (notes: where it came from / went)
+  Text in the .yml files (the site's abstract, glossary definitions, takes) is
+  Typst markup too. Quote it there or use a | block, as " #" starts a comment in YAML.
 
-Markdown extras:
-  :::thm Name {#label} / :::dfn Name / :::rmk Name
+Front matter, as arguments of post (all optional except title). Text can be a
+"string", or [content] with markup in it:
+  #import "/theme/post.typ": *
+  #show: post.with(title: "…", date: "2027-01-10", …)
+
+  draft: true                  unfinished: only built with --all
+  kind: "research note" | "essay" | "note"
+  field, description, abstract, author, affiliation, code
+  lead_figure: image("assets/lead.svg")   lead_caption: […]
+  series: "Name"   part: 2   series_upcoming: ("Title of a later part",)
+  revisions: ((date: "2027-01-10", note: [Corrected the constant in @thm-main.]),)
+  from: "slug"     became: "slug"         (notes: where it came from / went)
+
+On top of Typst's own markup:
+  #thm[…] <label>  #dfn[…]  #rmk[…]
     → amsthm-style blocks (plain / definition / remark), named freely and
-      sharing one counter: ":::dfn" then ":::thm Lemma (Pinsker)" gives
-      "Definition 1." then "Lemma 2 (Pinsker)."
-  :::pf [Name]                 → proof, "Proof." … ∎
-    :::step Summary            → a collapsible step inside a proof, (i) (ii) …
-  @label                       → "Theorem 2", "Figure 3", "§2.1" as a link with
-                                 a hover preview; labels come from {#label}
-                                 on environments, images and headings
-  \\label{eq:x} / \\eqref{eq:x}  → numbered equations (MathJax, AMS style)
-  [[term]] or [[text|term]]    → glossary link with a hover definition
-  :::details [Name]            → collapsible <details>; default "Details"
-  :::epigraph                  → opening quote; end with a "— Author" line
-  :::marginfig                 → an image set in the margin, numbered with figures
-  :::parallel [Caption]        → side-by-side texts, containing
-    :::original [lang]  /  :::translation
-  :::dialogue                  → lines written "Speaker: text"
-  :::anything                  → <div class="anything"> (content is markdown)
-  :aside[text]                 → numbered margin note, inline mid-paragraph. It
-                                 can run over several lines and hold any of the
-                                 Markdown here: display maths, tables, lists,
-                                 code, images, ::: blocks, …
-  ![caption](path){#fig-x}     → numbered figure with a caption
-  $...$  and  $$...$$          → rendered by MathJax
-  ```lang  fenced code         → syntax-highlighted via Pygments
-  "text", 'text', -- and ---   → curly quotes, en and em dashes, except in code
-                                 and maths
+      sharing one counter: #dfn[…] then #thm(name: "Lemma", note: [Pinsker])[…]
+      gives "Definition 1." then "Lemma 2 (Pinsker)."
+  #pf[…]                       → proof, "Proof." … ∎  (name and note as above)
+    #step[Summary][…]          → a collapsible step inside a proof, (i) (ii) …
+  @label                       → "Theorem 2", "Figure 3", "§2.1", "(1)" as a link
+                                 with a hover preview
+  $ … $ <eq:x>                 → an equation is numbered if it has a label
+  #gloss("term")  #gloss("term")[text]
+                               → glossary link with a hover definition
+  #details[Name][…]            → collapsible; #details[…] is called "Details"
+  #epigraph(attribution: […])[…]                    → opening quote
+  #quote(block: true, attribution: […])[…]          → block quote
+  #parallel(caption: […], original(lang: "la")[…], translation[…])
+                               → side-by-side texts
+  #dialogue[/ Speaker: text]   → one item a line
+  #div("anything")[…]          → <div class="anything">
+  #aside[…]                    → numbered margin note. It can hold anything a post
+                                 can: figures, equations, tables, code, …
+  #aside(numbered: false)[…]   → the same without a number, e.g. for a figure
+  #figure(image("assets/x.svg"), caption: […]) <fig-x>   → numbered figure
+  #web-image("https://…", alt: "…")                 → an image from elsewhere
+  #chunk(```r …```, output: ```…```)                → code with its output below
+  #divider                     → a short rule
+  ```lang  raw block           → syntax-highlighted via Pygments
+  = References                 → left without a number
 """
 
 import datetime
@@ -71,27 +78,18 @@ import shutil
 import socketserver
 import subprocess
 import sys
-import textwrap
+import unicodedata
+import xml.etree.ElementTree as etree
 from html import escape, unescape
 from pathlib import Path
 
-import markdown
 import yaml
-from markdown.extensions import Extension
-from markdown.extensions.codehilite import CodeHiliteExtension
-from markdown.extensions.fenced_code import FencedCodeExtension
-from markdown.extensions.footnotes import FootnoteExtension
-from markdown.extensions.md_in_html import MarkdownInHtmlExtension
-from markdown.extensions.tables import TableExtension
-from markdown.extensions.toc import TocExtension, slugify as toc_slugify
-from markdown.inlinepatterns import InlineProcessor
-from markdown.preprocessors import Preprocessor
-from markdown.treeprocessors import Treeprocessor
-from markdown.util import HTML_PLACEHOLDER_RE
-import xml.etree.ElementTree as etree
+from pygments import highlight
 from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
 
-from pdf import MATH_RE, write_pdf
+from pdf import Diagrams, code_lines, string, write_pdf
 
 ROOT = Path(__file__).parent
 PAGES_DIR = ROOT / "pages"
@@ -99,7 +97,7 @@ THEME_DIR = ROOT / "theme"
 OUT_DIR = ROOT / "docs"
 
 # Site-wide data filled in by cmd_build
-GLOSSARY = {}  # slug → {"term", "definition", "aliases"}
+GLOSSARY = {}  # slug → {"term", "html", "aliases"}
 GLOSSARY_USES = {}  # slug → {post slug: post}
 READING = []  # reading-list entries
 POSTS_BY_SLUG = {}
@@ -118,514 +116,341 @@ def slugify(s):
     return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")
 
 
-# ── Markdown extension: fenced divs (:::class ... :::) ────────────────────────
+# ── Typst → HTML ──────────────────────────────────────────────────────────────
 
 
-# Theorem-like environments: class → default name when none is given.
-ENV_DEFAULTS = {"thm": "Theorem", "dfn": "Definition", "rmk": "Remark", "pf": "Proof"}
-
-# Collapsible environments: class → default summary when no name is given.
-COLLAPSIBLE_DEFAULTS = {"details": "Details"}
-
-# A trailing {#label} on an opening line, image or heading.
-LABEL_RE = re.compile(r"\s*\{#([A-Za-z][\w:.-]*)\}\s*$")
+class TypstError(RuntimeError):
+    pass
 
 
-class FencedDivPreprocessor(Preprocessor):
-    """Convert :::class\n...\n::: to <div class='class' markdown='1'>...</div>.
+def typst(source):
+    """Compile a .typ file, or a string of Typst, to the HTML of its body."""
+    is_file = isinstance(source, Path)
+    try:
+        result = subprocess.run(
+            ["typst", "compile", "--root", ROOT, "--features", "html", "--format", "html",
+             "--input", "target=web", "--diagnostic-format", "short", source if is_file else "-", "-"],
+            input=None if is_file else source, capture_output=True, text=True,
+        )
+    except FileNotFoundError:
+        raise TypstError("typst not found: see https://github.com/typst/typst#installation") from None
+    if result.returncode != 0:
+        raise TypstError("\n".join(x for x in result.stderr.splitlines() if "under active development" not in x))
+    for line in result.stderr.splitlines():
+        if "warning: " in line and "html export is under active development" not in line:
+            print(f"  warn  {line}")
+    html = re.search(r"<body>(.*)</body>", result.stdout, re.DOTALL).group(1)
+    html = html.replace('<span style="white-space: pre-wrap">&#x20;</span>', " ")
+    return _MATH_RE.sub(_fix_math, html)
 
-    For the environments in ENV_DEFAULTS the rest of the opening line is the
-    instance's name, optionally followed by a parenthesised note and a
-    {#label}. All numbered environments share one counter, so a definition
-    then a theorem gives Definition 1, Theorem 2. Proofs are not numbered.
-    Labels are recorded in md.ssg_refs for @label cross-references.
 
-    Margin notes (md.ssg_notes) are converted when their mark is reached, so
-    environments in them are counted in reading order. They are then set as
-    blocks at the end of the text, for NotePlacer to move into place.
-    """
+MATH_CSS_HEAD = "\n/* ── Equations: Typst's own styles, added by ssg.py ── */\n"
 
-    OPEN = re.compile(r"^:::(\w+)(?:[ \t]+(.*?))?\s*$")
-    CLOSE = re.compile(r"^:::\s*$")
-    NAME = re.compile(r"^(.*?)\s*(\(.*\))?$")
-    # lines that can't take an inline label in front of them
-    BLOCK_START = re.compile(r"^(SSGMATH\d+ENDMATH$|```|<|[-+*] |\d+\. |#|>)")
-    LANG = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]+)?$")
 
-    def run(self, lines):
-        self.count = 0
-        self.notes = {}
-        out = self._convert(lines)
-        for n in range(len(self.md.ssg_notes)):  # any marked elsewhere, as in a name
-            self._convert_note(n)
-        for n, note in self.notes.items():
-            out += ["", f'<div class="aside-note" data-note="{n}" markdown="1">', "", *note, "", "</div>"]
-        return out
+def math_css():
+    """The styles Typst's equations rely on."""
+    result = subprocess.run(
+        ["typst", "compile", "--features", "html", "--format", "html", "-", "-"],
+        input="$x$", capture_output=True, text=True,
+    )
+    styles = re.search(r"<style>(.*?)</style>", result.stdout, re.DOTALL)
+    return styles.group(1) if styles else ""
 
-    def _convert_note(self, n):
-        if n not in self.notes:
-            self.notes[n] = []
-            self.notes[n] = self._convert(self.md.ssg_notes[n].split("\n"))
 
-    def _label(self, cls, arg, anchor):
-        if cls not in ENV_DEFAULTS:
-            return ""
-        m = self.NAME.match(arg or "")
-        name = m.group(1) or ENV_DEFAULTS[cls]
-        note = f" {m.group(2)}" if m.group(2) else ""
-        if cls == "pf":
-            ref, label = name, f"{name}{note}."
-        else:
-            self.count += 1
-            ref, label = f"{name} {self.count}", f"{name} {self.count}{note}."
-        if anchor:
-            self.md.ssg_refs[anchor] = ref
-        return label
+_MATH_RE = re.compile(r"<math\b[^>]*>.*?</math>", re.DOTALL)
+_TALL = {"mfrac", "msqrt", "mroot", "munder", "munderover", "mtable"}
+_FENCES = set("()[]{}|‖⟨⟩⌊⌋⌈⌉")
+# From NCM Math, in em: the gap under each accent, and how far a letter leans over what
+# is to the right of it.
+_ACCENTS = {"\u0302": 0.07, "\u0303": 0.11, "\u0304": 0.16, "\u0305": 0.18, "\u0306": 0.14, "\u0307": 0.12,
+            "\u0308": 0.13, "\u030a": 0.1, "\u030c": 0.13, "\u20d6": 0.07, "\u20d7": 0.07}
+_LEAN = {
+    c: lean
+    for lean, letters in {0.21: "𝑉𝑌𝑽𝒀", 0.14: "𝐹𝑃𝑇𝑊𝑭𝑷𝑻𝑾𝛤𝛲𝛵𝛶", 0.1: "𝐽𝑀𝑁𝑈𝑓𝑱𝑴𝑵𝑼𝒇𝛭𝛮𝛹𝜏𝝉", 0.07: "𝐶𝐸𝐻𝐼𝐾𝑆𝑋𝑍𝑪𝑯𝑰𝑲𝒁𝛱𝜁𝜈𝜍𝜕"}.items()
+    for c in letters
+}
 
-    def _prefix(self, lines, label):
-        span = f'<span class="env-label">{label}</span>'
-        for j, line in enumerate(lines):
-            if not line.strip():
+
+def _fix_math(m):
+    """Adjust an equation where browsers would set it differently from Typst. The
+    classes are in theme.css."""
+    math = etree.fromstring(m.group())
+    for el in list(math.iter()):
+        if el.tag == "mrow" and not any(x.tag in _TALL for x in el.iter()):
+            # brackets stretch even around something short, and get too wide
+            for mo in el.iter("mo"):
+                if mo.text in _FENCES:
+                    mo.set("stretchy", "false")
+        elif el.tag == "mover" and el.get("accent"):
+            # so do accents, which are also set too low
+            el[1].set("stretchy", "true" if len("".join(el[0].itertext())) > 1 else "false")
+            el[1].set("class", "accent")
+            el[1].set("style", f"--gap: {_ACCENTS.get(el[1].text, 0.1)}em")
+        elif el.tag in ("munder", "munderover") and (el[0].text or "").strip().isalpha():
+            # limits are too close to a word like "max"
+            el[1].set("class", "limit")
+        elif el.tag in ("msup", "msubsup") and el[0].text in _LEAN:
+            # a superscript runs into a letter that leans; its own em is 0.7 of the letter's
+            el[-1].set("class", "after-lean")
+            el[-1].set("style", f"--lean: {_LEAN[el[0].text] / 0.7:.2f}em")
+        elif el.tag in ("msqrt", "mroot"):
+            # a root's bar is too close to a low letter
+            strut = etree.Element("mspace", height="0.6em")
+            if el.tag == "mroot":
+                row = etree.Element("mrow")
+                row.append(el[0])
+                el[0] = row
+                row.insert(0, strut)
+            else:
+                el.insert(0, strut)
+    # a thin space between a word and a tall bracket, as in TeX
+    for row in math.iter():
+        for word, fence in itertools.pairwise(row):
+            if fence.tag != "mrow" or not len(fence) or fence[0].text not in _FENCES or fence[0].get("stretchy"):
                 continue
-            if self.BLOCK_START.match(line.lstrip()):
-                return lines[:j] + [span, ""] + lines[j:]
-            return lines[:j] + [f"{span} {line.lstrip()}"] + lines[j + 1 :]
-        return [span]
+            word = word[0] if word.tag in ("munder", "munderover") else word
+            if word.tag == "mo" and (word.text or "").strip().isalpha() and word.get("rspace") == "0em":
+                word.set("rspace", "0.16666666666666666em")
+    return etree.tostring(math, encoding="unicode")
 
-    def _convert(self, lines):
-        out, i = [], 0
-        while i < len(lines):
-            m = self.OPEN.match(lines[i])
-            if not m:
-                for mark in NOTE_MARK_RE.finditer(lines[i]):
-                    self._convert_note(int(mark.group(1)))
-                out.append(lines[i])
-                i += 1
-                continue
-            cls = m.group(1)
-            arg = m.group(2) or ""
-            lm = LABEL_RE.search(arg)
-            anchor = lm.group(1) if lm else ""
-            if lm:
-                arg = arg[: lm.start()]
-            label = self._label(cls, arg, anchor)
-            i += 1
-            depth, inner = 1, []
-            while i < len(lines):
-                if self.OPEN.match(lines[i]):
-                    depth += 1
-                elif self.CLOSE.match(lines[i]):
-                    depth -= 1
-                    if depth == 0:
-                        i += 1
-                        break
-                inner.append(lines[i])
-                i += 1
-            inner = self._convert(inner)
-            id_attr = f' id="{anchor}"' if anchor else ""
-            if cls in COLLAPSIBLE_DEFAULTS:
-                name = arg.strip() or COLLAPSIBLE_DEFAULTS[cls]
-                out += [
-                    f'<details{id_attr} markdown="1">',
-                    f'<summary markdown="span">{name}</summary>',
-                    '<div class="details-body" markdown="1">',
-                    "",
-                    *inner,
-                    "",
-                    "</div>",
-                    "</details>",
-                ]
-                continue
-            if cls == "step":
-                out += [
-                    f'<details class="step"{id_attr} markdown="1">',
-                    f'<summary markdown="span">{arg.strip() or "Step"}</summary>',
-                    '<div class="step-body" markdown="1">',
-                    "",
-                    *inner,
-                    "",
-                    "</div>",
-                    "</details>",
-                    "",
-                ]
-                continue
-            if label:
-                inner = self._prefix(inner, label)
-            extra = ""
-            if cls == "original" and self.LANG.match(arg.strip()):
-                extra = f' lang="{arg.strip()}"'
-            if cls == "parallel" and arg.strip():
-                inner = [f'<p class="parallel-caption" markdown="span">{arg.strip()}</p>', ""] + inner
-            out += [f'<div class="{cls}"{id_attr}{extra} markdown="1">', "", *inner, "", "</div>"]
-        return out
+
+_PART_RE = re.compile(r'<site-part data-name="([^"]*)">(.*?)</site-part>', re.DOTALL)
+
+
+def load_typ(path):
+    """(front matter, body) of a post or page. Front matter with markup in it
+    comes as HTML."""
+    html = typst(path)
+    parts = dict(_PART_RE.findall(html))
+    if "meta" not in parts:
+        raise TypstError(f"{path.relative_to(ROOT)}: no #show: post.with(…)")
+
+    def fill(value):
+        if isinstance(value, dict):
+            if set(value) == {"html"}:
+                return finish(parts[value["html"]])
+            return {k: fill(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [fill(v) for v in value]
+        return escape(value, quote=False) if isinstance(value, str) else value
+
+    meta = fill(json.loads(unescape(re.sub(r"</?code>", "", parts["meta"]))))
+    endnotes = html.rpartition("</site-part>")[2]
+    return meta, parts["body"] + footnotes(endnotes)
+
+
+def render_all(texts):
+    """A list of strings of Typst markup, such as glossary definitions → HTML."""
+    if not any(texts):
+        return [""] * len(texts)
+    parts = "".join(
+        f"#lib.part({string(str(i))}, lib.paragraphs(eval({string(text)}, mode: \"markup\", scope: dictionary(lib))))\n"
+        for i, text in enumerate(texts)
+    )
+    html = typst(f'#import "/theme/web.typ" as lib\n#show: lib.rules\n{parts}')
+    return [finish(part) for _, part in _PART_RE.findall(html)]
+
+
+def unwrap(html):
+    """A single paragraph without its <p>."""
+    return re.sub(r"^\s*<p>((?:(?!<p>).)*)</p>\s*$", r"\1", html, flags=re.DOTALL)
+
+
+def finish(html, base_dir=None, terms=None):
+    """What web.typ leaves to do: notes, footnotes, figures, code, tables and
+    glossary links. Terms used are added to terms."""
+    html = set_code(html)
+    html = set_figures(html, base_dir)
+    html = set_glossary_links(html, set() if terms is None else terms)
+    html = re.sub(
+        r'<(t[hd])([^>]*)><site-cell data-align="(\w+)">(.*?)</site-cell></\1>',
+        r'<\1\2 style="text-align: \3;">\4</\1>', html, flags=re.DOTALL,
+    )
+    html = html.replace(' role="doc-noteref"><a ', '><a class="footnote-ref" ')
+    html = re.sub(r'<a (href="#[^"]*">)(\()?', lambda m: f'<a class="{"eqref" if m[2] else "xref"}" {m[1]}{m[2] or ""}', html)
+    return place_notes(html)
+
+
+def balanced(html, tag, start):
+    """The end of the element that starts at start."""
+    depth = 0
+    for m in re.finditer(rf"<(/?){tag}\b[^>]*>", html[start:]):
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return start + m.end()
+    return len(html)
 
 
 # ── Margin notes ──────────────────────────────────────────────────────────────
 
-NOTE_MARK_RE = re.compile(r":SSGNOTE(\d+):")
-
-# What can hold a bracket that isn't a note's: code, maths and escapes.
-_NOTE_TOKEN_RE = re.compile(
-    r"""
-      ^[ \t>]*(?P<fence>`{3,}|~{3,})[^\n]*\n.*?^[ \t>]*(?P=fence)(?=[ \t]*(?:\]|$))
-    | (?<![\\`])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=ticks)(?!`)
-    | \\.
-    | \$\$.+?\$\$
-    | \$(?:\\[^\n]|[^\\$\n])+\$
-    | (?P<note>:aside\[)
-    | (?P<open>\[)
-    | (?P<close>\])
-    """,
-    re.DOTALL | re.MULTILINE | re.VERBOSE,
-)
+_NOTE_OPEN_RE = re.compile(r'<span class="aside-note" data-numbered="(true|false)">')
+_BLOCK_RE = re.compile(r"<(?:p|div|ul|ol|dl|table|figure|pre|blockquote|details|hr|h\d)\b")
 
 
-def extract_notes(text, notes=None):
-    """Take each :aside[…] out of the text, leaving a mark. This comes before
-    anything reads the text as blocks, so a note can hold blank lines, tables and
-    so on without ending the paragraph it is in. Returns (text, notes)."""
-    notes = [] if notes is None else notes
-    out, pos = "", 0
-    start = depth = 0
-    tokens = _NOTE_TOKEN_RE.finditer(text)
-    while True:
-        m = next(tokens, None)
-        if m is None:
-            if not depth:
-                return out + text[pos:], notes
-            # never closed: leave it as it is, and look for notes after it
-            print(f"  warn  margin note has no closing bracket: {text[start:start + 50]!r}")
-            depth = 0
-            tokens = _NOTE_TOKEN_RE.finditer(text, start + len(":aside["))
-        elif not depth:
-            if m.group("note"):
-                start, depth = m.start(), 1
-        elif m.group("note") or m.group("open"):
-            depth += 1
-        elif m.group("close"):
-            depth -= 1
-            if not depth:
-                n = len(notes)
-                notes.append("")  # keep the place: a note inside this one comes after it
-                inner = _outdent(text[start + len(":aside[") : m.start()], text[:start])
-                notes[n] = extract_notes(inner, notes)[0]
-                out += text[pos:start] + f":SSGNOTE{n}:"
-                pos = m.end()
+def place_notes(html):
+    """Number the margin notes in reading order, and put a mark before each. A
+    note inside another goes after it. One with blocks in it is a <div>, which a
+    <p> can't contain, so its paragraph becomes <div class="para">, styled the
+    same."""
+    count = 0
 
+    def place(html):
+        """→ (html with marks, the notes of each mark)"""
+        nonlocal count
+        out, notes, pos = "", [], 0
+        while m := _NOTE_OPEN_RE.search(html, pos):
+            end = balanced(html, "span", m.start())
+            number = ""
+            if m.group(1) == "true":
+                count += 1
+                number = str(count)
+            inner, nested = place(html[m.end() : end - len("</span>")])
+            inner = re.sub(r"SSGNOTE\d+END", "", inner)
+            out += html[pos : m.start()]
+            if number:
+                out += f'<sup class="aside-ref">{number}</sup>'
+            out += f"SSGNOTE{len(notes)}END"
+            notes.append(set_note(inner.strip(), number) + "".join(nested))
+            pos = end
+        return out + html[pos:], notes
 
-def _outdent(note, before):
-    """A note's lines without the indent (or >) of the list or quote it is in."""
-    first, _, rest = note.partition("\n")
-    quotes = re.match(r"(?:[ \t]*>)*", before[before.rfind("\n") + 1 :]).group().count(">")
-    rest = re.sub(rf"^(?:[ \t]*> ?){{0,{quotes}}}", "", rest, flags=re.MULTILINE)
-    return f"{first.strip()}\n{textwrap.dedent(rest)}".strip()
+    html, notes = place(html)
 
-
-class NoteMarkProcessor(InlineProcessor):
-    def handleMatch(self, m, data):
-        return etree.Element("sup", {"class": "aside-ref", "data-note": m.group(1)}), m.start(0), m.end(0)
-
-
-class NoteHeadingProcessor(Treeprocessor):
-    """Headings in notes become bold lines, so they stay out of the contents."""
-
-    def run(self, root):
-        for note in root.iter("div"):
-            if note.get("data-note"):
-                for el in list(note.iter()):
-                    if re.fullmatch(r"h[1-6]", str(el.tag)):
-                        bold = etree.Element("strong")
-                        bold.text, el.text = el.text, None
-                        bold.extend(list(el))
-                        el[:] = [bold]
-                        el.tag = "p"
-                        add_class(el, "aside-heading")
-
-
-class NotePlacer(Treeprocessor):
-    """Moves each note to just after its mark, numbering them in reading order.
-    A note of plain text is a <span>; one with blocks in it is a <div>, which
-    set_notes then makes room for."""
-
-    def run(self, root):
-        self.notes = {}
-        self.count = 0
-        for parent in list(root.iter()):
-            for el in list(parent):
-                if el.tag == "div" and el.get("data-note"):
-                    self.notes[el.attrib.pop("data-note")] = el
-                    parent.remove(el)
-        self._place(root)
-
-    def _place(self, parent, outer=None):
-        """outer: when inside a note, the list of notes to put after that one."""
-        i = 0
-        while i < len(parent):
-            el = parent[i]
-            i += 1
-            if el.tag != "sup" or not el.get("data-note"):
-                self._place(el, outer)
-                continue
-            note = self.notes.pop(el.attrib.pop("data-note"), None)
-            if note is None:
-                continue
-            self.count += 1
-            el.text = str(self.count)
-            placed = [self._number(note, el.text)]
-            self._place(placed[0], placed)
-            if outer is not None:
-                outer += placed
-                continue
-            placed[-1].tail, el.tail = el.tail, None
-            for note in placed:
-                parent.insert(i, note)
-                i += 1
-
-    def _number(self, note, number):
-        """Set the number at the start of the note's text, or on its own if the
-        note starts with something else (an equation, a table, …)."""
-        note.tail = None
-        first = note[0] if len(note) else None
-        lead = note
-        if first is None:
-            note.tag = "span"
-        elif first.tag == "p" and not self._stands_alone(first):
-            lead = first
-            if len(note) == 1:
-                note, note.tag, note.tail = first, "span", None
-                add_class(note, "aside-note")
-        for parent in list(note.iter()):
-            for i, el in enumerate(parent):
-                if el.tag == "table":  # so that a wide one scrolls
-                    wrap = etree.Element("div", {"class": "table-scroll"})
-                    wrap.tail, el.tail = el.tail, None
-                    parent[i] = wrap
-                    wrap.append(el)
-        num = etree.Element("span", {"class": "aside-num"})
-        num.text, num.tail, lead.text = number, lead.text, None
-        lead.insert(0, num)
-        return note
-
-    def _stands_alone(self, p):
-        """Is the paragraph just an image, a display equation, or a placeholder
-        for a block of code or HTML?"""
-        text = (p.text or "").strip()
-        if len(p):
-            return len(p) == 1 and p[0].tag == "img" and not text and not (p[0].tail or "").strip()
-        if m := re.fullmatch(r"SSGMATH(\d+)ENDMATH", text):
-            return not re.match(r"\$[^$]", self.md.ssg_math[int(m.group(1))])
-        if m := HTML_PLACEHOLDER_RE.fullmatch(text):
-            html = self.md.htmlStash.rawHtmlBlocks[int(m.group(1))]
-            return self.md.postprocessors["raw_html"].isblocklevel(str(html))
-        return False
-
-
-def add_class(el, name):
-    el.set("class", f"{name} {el.get('class', '')}".strip())
-
-
-def lift_notes(html):
-    """Take the margin notes out of rendered HTML → (html, notes), leaving
-    SSGLIFTED0 and so on. set_notes puts them back."""
-    out, notes, pos = [], [], 0
-    for m in re.finditer(r'<(div|span) class="aside-note[ "]', html):
-        if m.start() < pos:
-            continue
-        depth = 0
-        for tag in re.finditer(rf"<(/?){m.group(1)}\b[^>]*>", html[m.start() :]):
-            depth += -1 if tag.group(1) else 1
-            if depth == 0:
-                out += [html[pos : m.start()], f"SSGLIFTED{len(notes)}END"]
-                pos = m.start() + tag.end()
-                notes.append(html[m.start() : pos])
-                break
-    return "".join(out) + html[pos:], notes
-
-
-def set_notes(html, notes):
-    """Put lifted notes back. A <p> can't contain a <div>, so a paragraph with a
-    block note in it becomes <div class="para">, styled the same."""
-
-    def _para(m):
-        if not any(notes[int(n)].startswith("<div") for n in re.findall(r"SSGLIFTED(\d+)END", m.group(2))):
+    def paragraph(m):
+        text = m.group(2)
+        found = [notes[int(n)] for n in re.findall(r"SSGNOTE(\d+)END", text)]
+        if not any(note.startswith("<div") or "</span><div" in note for note in found):
             return m.group(0)
-        attrs = m.group(1)
-        attrs = attrs.replace('class="', 'class="para ', 1) if 'class="' in attrs else f' class="para"{attrs}'
-        return f"<div{attrs}>{m.group(2)}</div>"
+        if not re.sub(r"SSGNOTE\d+END", "", text).strip():
+            return text  # nothing else in it
+        return f'<div class="para"{m.group(1)}>{text}</div>'
 
-    html = re.sub(r"<p((?:\s[^>]*)?)>((?:(?!</p>).)*)</p>", _para, html, flags=re.DOTALL)
-    return re.sub(r"SSGLIFTED(\d+)END", lambda m: notes[int(m.group(1))], html)
-
-
-class GlossaryInlineProcessor(InlineProcessor):
-    """[[term]] or [[shown text|term]] → a link to the glossary entry. The
-    href starts with SSGROOT/, replaced with the page's root path later."""
-
-    def __init__(self, md):
-        super().__init__(r"\[\[([^\]|\n]+?)(?:\|([^\]\n]+?))?\]\]", md)
-
-    def handleMatch(self, m, data):
-        shown = m.group(1).strip()
-        entry = lookup_term((m.group(2) or m.group(1)).strip())
-        if not entry:
-            print(f"  warn  glossary term not found: {shown!r}")
-            el = etree.Element("span")
-            el.text = shown
-            return el, m.start(0), m.end(0)
-        self.md.ssg_terms.add(entry["slug"])
-        a = etree.Element(
-            "a",
-            {
-                "class": "gloss",
-                "href": f"SSGROOT/glossary.html#g-{entry['slug']}",
-                "data-term": entry["slug"],
-            },
-        )
-        a.text = shown
-        return a, m.start(0), m.end(0)
+    html = re.sub(r"<p((?:\s[^>]*)?)>((?:(?!</p>).)*)</p>", paragraph, html, flags=re.DOTALL)
+    return re.sub(r"SSGNOTE(\d+)END", lambda m: notes[int(m.group(1))], html)
 
 
-class FencedDivExtension(Extension):
-    def extendMarkdown(self, md):
-        md.ssg_refs = {}
-        md.ssg_terms = set()
-        md.ssg_notes, md.ssg_math = [], []  # filled in by render()
-        md.preprocessors.register(FencedDivPreprocessor(md), "fenced_div", 175)
-        # above links (160) so they don't claim the brackets; below code (190)
-        md.inlinePatterns.register(GlossaryInlineProcessor(md), "glossary", 177)
-        md.inlinePatterns.register(NoteMarkProcessor(NOTE_MARK_RE.pattern, md), "note_mark", 175)
-        # after inline (20), either side of toc (5)
-        md.treeprocessors.register(NoteHeadingProcessor(md), "note_heading", 15)
-        md.treeprocessors.register(NotePlacer(md), "note_placer", 4)
+def set_note(inner, number):
+    """A note, with its number at the start of its text, or on its own if it
+    starts with something else (an equation, a table, …)."""
+    num = f'<span class="aside-num">{number}</span>' if number else ""
+    cls = "aside-note" if number else "aside-note is-unnumbered"
+    if not _BLOCK_RE.search(inner):
+        return f'<span class="{cls}">{num}{inner}</span>'
+    inner = re.sub(r"<table.*?</table>", r'<div class="table-scroll">\g<0></div>', inner, flags=re.DOTALL)
+    if not _BLOCK_RE.match(inner):  # its first words, before a block
+        inner = re.sub(rf"^.*?(?={_BLOCK_RE.pattern})", r"<p>\g<0></p>", inner, count=1, flags=re.DOTALL)
+    if inner.startswith("<p>"):
+        return f'<div class="{cls}"><p>{num}{inner[3:]}</div>'
+    return f'<div class="{cls}">{num}{inner}</div>'
 
 
-# ── Math protection ────────────────────────────────────────────────────────────
-
-_PLACEHOLDER = "SSGMATH{}ENDMATH"
-
-# One left-to-right scan, so a `$` inside code or written \$ never opens math.
-_MATH_RE = re.compile(
-    r"""
-      ^(?P<fence>`{3,}|~{3,})[^\n]*\n.*?^(?P=fence)[ ]*$      # fenced code
-    | (?<![\\`])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?
-      (?<!`)(?P=ticks)(?!`)                                  # inline code
-    | \\\$                                                   # escaped dollar
-    | (?P<display>\$\$.+?\$\$)
-    | (?P<inline>\$(?:\\[^\n]|[^\\$\n])+\$)
-    """,
-    re.DOTALL | re.MULTILINE | re.VERBOSE,
-)
-
-
-def protect_math(text, stash):
-    """Replace LaTeX math with placeholders so markdown can't mangle it, adding
-    it to stash. Code is left alone."""
-
-    def store_display(m):
-        tex = m.group(0)
-        # A labelled display equation is numbered: MathJax's AMS mode only
-        # numbers equation-type environments, not bare $$…$$.
-        inner = tex[2:-2]
-        if "\\label{" in inner and "\\begin{" not in inner:
-            tex = "\\begin{equation}" + inner + "\\end{equation}"
-        stash.append(tex)
-        # Surround display math with blank lines so it becomes its own block.
-        # Otherwise the nl2br extension turns the newlines flanking the
-        # collapsed placeholder into <br>, forcing a stray line break after
-        # every display equation.
-        return f"\n\n{_PLACEHOLDER.format(len(stash) - 1)}\n\n"
-
-    def store_inline(m):
-        stash.append(m.group(0))
-        return _PLACEHOLDER.format(len(stash) - 1)
-
-    def store(m):
-        if m.group("display"):
-            return store_display(m)
-        if m.group("inline"):
-            return store_inline(m)
-        return m.group(0)
-
-    return _MATH_RE.sub(store, text)
-
-
-def restore_math(html, stash):
-    """Put the math back, escaped: in $a<b$ the browser would read <b as a tag."""
-    for i, orig in enumerate(stash):
-        html = html.replace(_PLACEHOLDER.format(i), escape(orig, quote=False))
+def without_notes(html):
+    """HTML without its margin notes and footnote marks, for search and the contents."""
+    html = re.sub(r'<sup class="aside-ref">.*?</sup>|<sup id="[^"]*"><a class="footnote-ref".*?</sup>', "", html)
+    while m := re.search(r'<(div|span) class="aside-note[ "]', html):
+        html = html[: m.start()] + html[balanced(html, m.group(1), m.start()) :]
     return html
 
-# ── Markdown rendering ─────────────────────────────────────────────────────────
+
+def footnotes(html):
+    """Typst's list of footnotes, each with its way back at the end."""
+    start = html.find('<section role="doc-endnotes">')
+    if start < 0:
+        return ""
+    items, pos = "", html.index("<li", start)
+    while html.startswith("<li", pos):
+        end = balanced(html, "li", pos)
+        m = re.match(r'(<li[^>]*>)(<p>)?<sup role="doc-backlink"><a href="([^"]*)">.*?</a></sup>(.*)</li>$', html[pos:end], re.DOTALL)
+        back = f'&#160;<a class="footnote-backref" href="{m.group(3)}" title="Jump back to the text">↑</a>'
+        text = m.group(4) if m.group(2) else f"{m.group(4)}</p>"
+        cut = text.rindex("</p>") if text.endswith("</p>") else len(text)
+        items += f"{m.group(1)}<p>{text[:cut]}{back}{text[cut:]}</li>"
+        pos = end
+    return f'<div class="footnote"><hr><ol>{items}</ol></div>'
 
 
-class LangHtmlFormatter(HtmlFormatter):
-    """HtmlFormatter that puts the fence language on <code> (class="language-x")
-    so main.js can label the block. Stock Pygments ignores `lang_str`."""
+# ── Glossary links ────────────────────────────────────────────────────────────
 
-    def __init__(self, lang_str="", **options):
-        super().__init__(**options)
-        self.lang_str = lang_str
+
+def set_glossary_links(html, terms):
+    """Point each #gloss("term") at its entry. The href starts with SSGROOT/,
+    replaced with the page's root path later."""
+
+    def link(m):
+        entry = lookup_term(unescape(m.group(1)))
+        if not entry:
+            print(f"  warn  glossary term not found: {unescape(m.group(1))!r}")
+            return f"<span>{m.group(2)}</span>"
+        terms.add(entry["slug"])
+        return (
+            f'<a class="gloss" data-term="{entry["slug"]}" href="SSGROOT/glossary.html#g-{entry["slug"]}">'
+            f"{m.group(2)}</a>"
+        )
+
+    return re.sub(r'<a class="gloss" data-term="([^"]*)">(.*?)</a>', link, html, flags=re.DOTALL)
+
+
+# ── Code ──────────────────────────────────────────────────────────────────────
+
+
+class CodeFormatter(HtmlFormatter):
+    """Puts the language on <code> (class="language-x") so main.js can label the
+    block, and each line in a span that knows its indent, so that a long one
+    wraps to just past its own start."""
+
+    def __init__(self, lang, **options):
+        super().__init__(cssclass="codehilite", wrapcode=True, **options)
+        self.code_lang = lang
 
     def _wrap_code(self, inner):
-        yield 0, f'<code class="{self.lang_str}">' if self.lang_str else "<code>"
-        yield from inner
+        yield 0, f'<code class="language-{escape(self.code_lang)}">'
+        for is_line, line in inner:
+            if is_line:
+                text = unescape(re.sub(r"<[^>]+>", "", line)).expandtabs(4)
+                indent = len(text) - len(text.lstrip(" "))
+                line = f'<span class="line" style="--indent: {indent}">{line}</span>'
+            yield is_line, line
         yield 0, "</code>"
 
-def heading_slug(value, separator):
-    """Heading id, leaving out math (still a numbered placeholder here)."""
-    return toc_slugify(re.sub(r"SSGMATH\d+ENDMATH", "", value), separator)
+
+def lexer_for(lang):
+    try:
+        return get_lexer_by_name(lang or "text")
+    except ClassNotFound:
+        return get_lexer_by_name("text")
 
 
-def make_md():
-    return markdown.Markdown(
-        extensions=[
-            FencedCodeExtension(),
-            FencedDivExtension(),
-            TableExtension(),
-            TocExtension(permalink=False, slugify=heading_slug),
-            FootnoteExtension(BACKLINK_TEXT="↑"),
-            CodeHiliteExtension(
-                css_class="codehilite",
-                guess_lang=False,
-                pygments_lang_class=True,
-                pygments_formatter=LangHtmlFormatter,
-            ),
-            MarkdownInHtmlExtension(),
-            "attr_list",
-            "nl2br",
-        ]
-    )
+_CODE_RE = re.compile(r'<pre data-lang(?:="([^"]*)")?>(.*?)</pre>', re.DOTALL)
 
 
-def render(text):
-    """Markdown → (html, toc, md). md.ssg_refs holds environment labels and
-    md.ssg_terms the glossary terms used. Pass the HTML through lift_notes and
-    set_notes before using it."""
-    md = make_md()
-    text, notes = extract_notes(text)
-    text = protect_math(text, md.ssg_math)
-    md.ssg_notes = [protect_math(note, md.ssg_math) for note in notes]
-    html = md.convert(text)
-    while NOTE_MARK_RE.search(html):  # in raw HTML, which isn't read as Markdown
-        html = NOTE_MARK_RE.sub(lambda m: f":aside[{md.ssg_notes[int(m.group(1))]}]", html)
-    return restore_math(html, md.ssg_math), restore_math(md.toc, md.ssg_math), md
+def set_code(html):
+    """Highlight the code blocks, and fold the output of a #chunk into its code."""
+
+    def block(m):
+        lang = m.group(1) or "text"
+        return highlight(unescape(m.group(2)), lexer_for(lang), CodeFormatter(lang))
+
+    def chunk(m):
+        code, *output = _CODE_RE.findall(m.group(1))
+        html = block(_CODE_RE.search(m.group(1))).rstrip().removesuffix("</div>")
+        return html + "".join(f'<pre class="code-output"><code>{text}\n</code></pre>' for _, text in output) + "</div>"
+
+    html = re.sub(r"<site-chunk>(.*?)</site-chunk>", chunk, html, flags=re.DOTALL)
+    return _CODE_RE.sub(block, html)
 
 
-def render_markdown(text):
-    html, toc, _ = render(text)
-    return set_notes(*lift_notes(html)), toc
-
-
-def render_inline(text):
-    """Markdown for one line of text, without the wrapping <p>."""
-    html, _ = render_markdown(re.sub(r"\s*\n\s*", " ", str(text).strip()))
-    return re.sub(r"^\s*<p>(.*)</p>\s*$", r"\1", html, flags=re.DOTALL)
+def code_listings(html):
+    """The same blocks for the PDF, by language and code: see theme/pdf.typ."""
+    return {
+        f"{lang}\n{unescape(text)}": code_lines(lexer_for(lang).get_tokens(unescape(text)))[:-1]
+        for lang, text in _CODE_RE.findall(html)
+    }
 
 
 # ── Quotes and dashes ─────────────────────────────────────────────────────────
 
 _TAG_RE = re.compile(
-    r"""<(?P<code>pre|code|script|style|textarea)\b.*?</(?P=code)>
+    r"""<(?P<code>pre|code|script|style|textarea|math)\b.*?</(?P=code)>
       | <!--.*?-->
       | <(?P<close>/?)(?P<tag>[a-zA-Z][\w-]*)(?P<attrs>(?:[^>"']|"[^"]*"|'[^']*')*)>""",
     re.DOTALL | re.VERBOSE,
@@ -637,12 +462,12 @@ _PROSE_TAGS = {"a", "b", "strong", "i", "em", "sup", "sub", "u", "s", "mark", "s
 
 def smarten(html):
     """Straight quotes → curly ones, -- → – and --- → —, in text only (never in
-    tags, code or maths)."""
+    tags, code or maths). Typst has done so for what is written in it: this is for
+    titles and the like."""
     main, notes, spans = [], [], []
     out, pos = main, 0  # lists of (character, its start and end in html)
     for m in [*_TAG_RE.finditer(html), None]:
         text = html[pos : m.start() if m else None]
-        text = MATH_RE.sub(lambda x: "x" * len(x.group()), text)
         for c in re.finditer(r"&#?\w+;|.", text, re.DOTALL):
             out.append((unescape(c.group())[0], pos + c.start(), pos + c.end()))
         if not m:
@@ -681,77 +506,33 @@ def smarten(html):
     return "".join(parts) + html[pos:]
 
 
-# ── Rmd support ───────────────────────────────────────────────────────────────
+# ── Figures ───────────────────────────────────────────────────────────────────
 
 
-def knit_rmd(rmd_file: Path) -> Path:
-    """Run knitr on an .Rmd file and return the path to the output .md file.
-
-    HTML widgets (plotly, leaflet, etc.) are saved as PNG screenshots via
-    webshot2 — install it in R with: install.packages('webshot2')
-    Figures go into figures/ inside the post directory.
-    """
-    out_md = rmd_file.parent / (rmd_file.stem + ".knit.md")
-    r_script = (
-        "knitr::opts_chunk$set("
-        "  dev = 'png',"
-        "  fig.path = 'figures/',"
-        "  screenshot.opts = list(delay = 2)"
-        ");"
-        f"knitr::knit('{rmd_file.name}', output = '{out_md.name}')"
-    )
-    result = subprocess.run(
-        ["Rscript", "--vanilla", "-e", r_script],
-        cwd=rmd_file.parent,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(f"knitr failed for {rmd_file.name}:\n{result.stderr}")
-    text = out_md.read_text()
-    out_md.unlink()
-    return text
-
-
-_BLOCK_IMG_RE = re.compile(r"<p>\s*(<img\b[^>]*?>)\s*</p>")
-
-
-def inline_figures(html: str, base_dir: Path, start=1, refs=None) -> str:
-    """Turn a standalone block image into a numbered <figure> whose caption
-    is its alt text. An {#id} on the image moves to the figure and becomes a
-    cross-reference target ("Figure n").
-
-    A local .svg marked theme-aware (a `data-themed` attribute on its root) is
+def set_figures(html, base_dir):
+    """A local .svg marked theme-aware (a `data-themed` attribute on its root) is
     inlined — its markup spliced into the page — so it inherits the page theme
     via style.css. Other images stay as <img> (grayscale diagrams rely on the
-    light-mode invert filter, which would be lost if inlined).
-    """
-    counter = [start - 1]
+    light-mode invert filter, which would be lost if inlined), described by their
+    captions if they have no alt text."""
 
-    def _repl(m):
-        img = m.group(1)
-        alt_m = re.search(r'alt="([^"]*)"', img)
-        src_m = re.search(r'src="([^"]*)"', img)
-        id_m = re.search(r'\sid="([^"]*)"', img)
-        alt = alt_m.group(1) if alt_m else ""
-        src = src_m.group(1) if src_m else ""
-        fid = id_m.group(1) if id_m else ""
-        if id_m:
-            img = img.replace(id_m.group(0), "")
-        counter[0] += 1
-        n = counter[0]
-        if fid and refs is not None:
-            refs[fid] = f"Figure {n}"
-        caption = f"<figcaption><b>Figure {n}.</b> {alt}</figcaption>" if alt else ""
-        media = themed_svg(src, base_dir) or img
-        id_attr = f' id="{fid}"' if fid else ""
-        return f'<figure{id_attr}><div class="fig-media">{media}</div>{caption}</figure>'
+    def figure(m):
+        src = unescape(re.search(r'src="([^"]*)"', m.group(2)).group(1))
+        if base_dir and (svg := themed_svg(src, base_dir)):
+            return m.group(1) + svg + m.group(3)
+        caption = re.sub(r"^<b>.*?</b>\s*", "", m.group(4) or "")
+        img = re.sub(r' alt(?:="")?(?=[ >])', lambda _: f' alt="{escape(text_of(caption))}"', m.group(2))
+        return m.group(1) + img + m.group(3)
 
-    return _BLOCK_IMG_RE.sub(_repl, html)
+    return re.sub(
+        r'(<div class="fig-media">)(<img\b[^>]*>)(</div>(?=(?:<figcaption>(.*?)</figcaption>)?))',
+        figure, html, flags=re.DOTALL,
+    )
 
 
-def themed_svg(src, base_dir: Path):
-    """Return the markup of a local theme-aware SVG, or None."""
+def themed_svg(src, base_dir: Path, maths=True):
+    """Return the markup of a local theme-aware SVG, or None. The maths in its
+    labels is rendered, unless maths is false."""
     if not src.lower().endswith(".svg") or src.startswith(
         ("http://", "https://", "//")
     ):
@@ -763,184 +544,56 @@ def themed_svg(src, base_dir: Path):
     if "data-themed" not in svg:
         return None
     # drop any XML prolog so the markup splices cleanly into HTML
-    return re.sub(r"^<\?xml[^>]*\?>\s*", "", svg)
-
-_HEADING_RE = re.compile(r"<h([1-6])([^>]*)>(.*?)</h\1>", re.DOTALL)
-
-
-def number_sections(html: str, toc: str, refs=None):
-    """Number headings n / n.m / n.m.k, counting from the highest level the
-    document actually uses, and mirror the numbers into the TOC links.
-    Numbered headings become cross-reference targets ("§n").
-
-    A heading titled "References" is left unnumbered and tagged so the list
-    after it gets reference styling.
-    """
-    levels = [int(m.group(1)) for m in _HEADING_RE.finditer(html)]
-    if not levels:
-        return html, toc
-    top = min(levels)
-    counters = [0] * 6
-    nums = {}
-
-    def _sub(m):
-        level, attrs, inner = int(m.group(1)), m.group(2), m.group(3)
-        depth = level - top
-        cls = f"sec-{depth + 1}"
-        text = re.sub(r"<[^>]+>", "", inner).strip()
-        if text.lower() == "references":
-            return f'<h{level}{attrs} class="{cls} references">{inner}</h{level}>'
-        if depth > 2:
-            return f'<h{level}{attrs} class="{cls}">{inner}</h{level}>'
-        counters[depth] += 1
-        for d in range(depth + 1, 6):
-            counters[d] = 0
-        num = ".".join(str(c) for c in counters[: depth + 1])
-        id_m = re.search(r'id="([^"]*)"', attrs)
-        if id_m:
-            nums[id_m.group(1)] = num
-            if refs is not None:
-                refs.setdefault(id_m.group(1), f"§{num}")
-        return f'<h{level}{attrs} class="{cls}"><span class="secnum">{num}</span>{inner}</h{level}>'
-
-    html = _HEADING_RE.sub(_sub, html)
-    toc = re.sub(
-        r'<a href="#([^"]+)">',
-        lambda m: (
-            m.group(0)
-            + (
-                f'<span class="secnum">{nums[m.group(1)]}</span>'
-                if m.group(1) in nums
-                else ""
-            )
-        ),
-        toc,
-    )
-    return html, toc
+    svg = re.sub(r"^<\?xml[^>]*\?>\s*", "", svg)
+    labels = list(dict.fromkeys(_SVG_MATH_RE.findall(svg)))
+    if not maths or not labels:
+        return svg
+    rendered = dict(zip(labels, map(unwrap, render_all(labels))))
+    return _SVG_MATH_RE.sub(lambda m: rendered[m.group()], svg)
 
 
-_XREF_RE = re.compile(r"(?<![\w.@/:\\-])@([A-Za-z][\w:.-]*\w|[A-Za-z])")
-_XREF_SKIP = {"code", "pre", "a", "script", "style", "summary"}
+_SVG_MATH_RE = re.compile(r"\$[^$<]+\$")  # in the labels of diagrams
+
+# ── Headings ──────────────────────────────────────────────────────────────────
+
+_HEADING_RE = re.compile(r'<h([1-6])((?: id="([^"]*)")?) class="(sec-[^"]*)">(.*?)</h\1>', re.DOTALL)
 
 
-def resolve_xrefs(html: str, refs: dict) -> str:
-    """@label → <a class="xref" href="#label">Theorem 2</a>, in text only
-    (never inside code, links or scripts). Unknown labels are left alone, so
-    e-mail addresses and stray @s are safe."""
-    if not refs:
-        return html
-    out, depth = [], 0
-    for part in re.split(r"(<[^>]+>)", html):
-        if part.startswith("<"):
-            m = re.match(r"<(/?)([a-zA-Z][\w-]*)", part)
-            if m and m.group(2).lower() in _XREF_SKIP and not part.endswith("/>"):
-                depth = max(0, depth - 1) if m.group(1) else depth + 1
-            out.append(part)
-        elif depth == 0 and "@" in part:
-            out.append(
-                _XREF_RE.sub(
-                    lambda x: (
-                        f'<a class="xref" href="#{x.group(1)}">{refs[x.group(1)]}</a>'
-                        if x.group(1) in refs
-                        else x.group(0)
-                    ),
-                    part,
-                )
-            )
-        else:
-            out.append(part)
-    return "".join(out)
+def heading_slug(html):
+    """A heading's id, from its words but not its number or maths."""
+    html = re.sub(r'<span class="secnum">.*?</span>|<math.*?</math>', "", html, flags=re.DOTALL)
+    text = unicodedata.normalize("NFKD", unescape(re.sub(r"<[^>]+>", "", html))).encode("ascii", "ignore").decode()
+    return re.sub(r"[-\s]+", "-", re.sub(r"[^\w\s-]", "", text).strip().lower())
 
 
-_CODE_PAIR_RE = re.compile(
-    r'(<div class="codehilite"><pre>(?:(?!</pre>).)*</pre>)</div>\s*'
-    r'<div class="codehilite"><pre>(?:<span></span>)?<code(?: class="language-text")?>'
-    r"((?:(?!</code>).)*)</code></pre></div>",
-    re.DOTALL,
-)
+def contents(html):
+    """Give the headings ids, and list them. → (html, contents)"""
+    used, items = set(re.findall(r'\sid="([^"]*)"', html)), []
 
+    def heading(m):
+        level, label, classes, inner = m.group(1), m.group(3), m.group(4), m.group(5)
+        slug = anchor = label or heading_slug(inner)
+        n = 0
+        while not label and (anchor in used or not anchor):
+            n += 1
+            anchor = f"{slug}_{n}"
+        used.add(anchor)
+        text = re.sub(r"</?a\b[^>]*>", "", without_notes(inner))
+        items.append((int(level), f'<a href="#{anchor}">{text}</a>'))
+        return f'<h{level} id="{anchor}" class="{classes}">{inner}</h{level}>'
 
-def mark_knitr_output(html: str) -> str:
-    """Fold a knitr output block (every line starts with ##) into the code
-    block before it, so the two render as one box."""
+    def nested(items):
+        out = ""
+        while items:
+            level, link = items[0]
+            end = next((i for i, item in enumerate(items) if i and item[0] <= level), len(items))
+            out += f"<li>{link}{nested(items[1:end])}</li>"
+            items = items[end:]
+        return f"<ul>{out}</ul>" if out else ""
 
-    def _merge(m):
-        text = unescape(re.sub(r"<[^>]+>", "", m.group(2)))
-        lines = [l for l in text.splitlines() if l.strip()]
-        if not lines or not all(l.startswith("##") for l in lines):
-            return m.group(0)
-        return (
-            f'{m.group(1)}<pre class="knitr-out"><code>{m.group(2)}</code></pre></div>'
-        )
+    html = _HEADING_RE.sub(heading, html)
+    return html, f'<div class="toc">{nested(items)}</div>' if items else ""
 
-    return _CODE_PAIR_RE.sub(_merge, html)
-
-def mark_attributions(html: str) -> str:
-    """Tag the closing "— Author, Work" paragraph of a block quote or epigraph."""
-
-    def _tag(body):
-        return re.sub(
-            r"<p>((?:—|&mdash;)(?:(?!</p>).)*</p>)\s*$",
-            r'<p class="attribution">\1',
-            body,
-            flags=re.DOTALL,
-        )
-
-    html = re.sub(
-        r"<blockquote>(.*?)</blockquote>",
-        lambda m: f"<blockquote>{_tag(m.group(1))}</blockquote>",
-        html,
-        flags=re.DOTALL,
-    )
-    return re.sub(
-        r'(<div class="epigraph"[^>]*>)(.*?)(</div>)',
-        lambda m: m.group(1) + _tag(m.group(2).rstrip()) + m.group(3),
-        html,
-        flags=re.DOTALL,
-    )
-
-
-def mark_dialogue(html: str) -> str:
-    """In a :::dialogue block, "Speaker: text" paragraphs get a speaker label."""
-
-    speaker = r"[A-Z][^:<\n]{0,40}"
-
-    def _speakers(m):
-        # consecutive lines are one paragraph (nl2br): split them per speaker
-        body = re.sub(rf"<br />\s*(?={speaker}:\s)", "</p>\n<p>", m.group(2))
-        body = re.sub(rf"<p>({speaker}):\s*", r'<p><span class="speaker">\1.</span> ', body)
-        return m.group(1) + body + m.group(3)
-
-    return re.sub(
-        r'(<div class="dialogue"[^>]*>)(.*?)(</div>)', _speakers, html, flags=re.DOTALL
-    )
-
-
-def has_math(text):
-    """True if the text has TeX outside code (a `$` in R code doesn't count)."""
-    text = re.sub(r"^```.*?^```[ \t]*$", "", str(text), flags=re.DOTALL | re.MULTILINE)
-    text = re.sub(r"`[^`\n]*`", "", text)
-    return bool(
-        re.search(r"\$\$|\$[^\s$][^$\n]*?\$|\\\(|\\\[|\\begin\{|\\eqref\{|\\ref\{", text)
-    )
-
-
-# ── Frontmatter ───────────────────────────────────────────────────────────────
-
-
-def parse_frontmatter(text):
-    if not text.startswith("---"):
-        return {}, text
-    end = text.find("\n---", 3)
-    if end == -1:
-        return {}, text
-    raw = text[4:end].strip()
-    body = text[end + 4 :].lstrip("\n")
-    try:
-        meta = yaml.safe_load(raw) or {}
-    except Exception:
-        meta = {}
-    return meta, body
 
 # ── Site data: config, glossary, reading list ────────────────────────────────
 
@@ -974,7 +627,7 @@ def load_config():
 
 def load_glossary():
     """glossary.yml: either {Term: definition} or a list of
-    {term, definition, aliases: [..]}. Definitions are markdown."""
+    {term, definition, aliases: [..]}. Definitions are Typst markup."""
     GLOSSARY.clear()
     path = ROOT / "glossary.yml"
     if not path.exists():
@@ -993,10 +646,12 @@ def load_glossary():
         GLOSSARY[slug] = {
             "term": term,
             "slug": slug,
-            # YAML block scalars keep line breaks, which nl2br would turn into <br>
-            "definition": re.sub(r"(?<!\n)\n(?!\n)", " ", str(it.get("definition", "")).strip()),
+            "definition": str(it.get("definition", "")).strip(),
             "aliases": [str(a) for a in it.get("aliases", []) or []],
         }
+    # once all the terms are known, as definitions can link to each other
+    for entry, html in zip(GLOSSARY.values(), render_all([e["definition"] for e in GLOSSARY.values()])):
+        entry["html"] = html
 
 
 def lookup_term(key):
@@ -1011,7 +666,7 @@ def lookup_term(key):
 
 def load_reading():
     """reading.yml: a list of entries. Keys: title (required), authors, year,
-    venue, type (paper, book, …), field, take (markdown), url, status
+    venue, type (paper, book, …), field, take (Typst markup), url, status
     ("reading" for the current pile), read (year or date finished),
     note / post (slug of a note or post written about it)."""
     READING.clear()
@@ -1024,6 +679,8 @@ def load_reading():
         it = dict(it)
         it["id"] = slugify(it.get("id") or it["title"])
         READING.append(it)
+    for it, take in zip(READING, render_all([str(it.get("take") or "") for it in READING])):
+        it["take"] = unwrap(take)
 
 
 # ── HTML templates ─────────────────────────────────────────────────────────────
@@ -1051,16 +708,10 @@ def _load_base_template():
 
 
 def render_page(
-    title, body_html, cfg, root_rel="", math=False, page_id="", head_extra=""
+    title, body_html, cfg, root_rel="", page_id="", head_extra=""
 ):
-    math_snippet = ""
-    if math:
-        math_snippet = (
-            '<script>MathJax={tex:{inlineMath:[["$","$"],["\\\\(","\\\\)"]],tags:"ams"},'
-            'options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>'
-            '<script id="MathJax-script" async '
-            'src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>'
-        )
+    if "<math" in body_html:
+        head_extra += f'<link rel="preload" href="{root_rel}fonts/NCMMath-Book.woff2" as="font" type="font/woff2" crossorigin>'
     site_title = cfg["title"]
     full_title = f"{title} — {site_title}" if title != site_title else site_title
     brand = site_title
@@ -1081,9 +732,8 @@ def render_page(
     )
     return smarten(
         _load_base_template()
-        .replace("%%TITLE%%", full_title)
+        .replace("%%TITLE%%", escape(text_of(full_title), quote=False))
         .replace("%%ROOT_REL%%", root_rel)
-        .replace("%%MATH%%", math_snippet)
         .replace("%%HEAD_EXTRA%%", head_extra)
         .replace("%%NAV_BRAND%%", brand)
         .replace("%%NAV_ITEMS%%", nav_items_html(cfg, root_rel, page_id))
@@ -1091,6 +741,7 @@ def render_page(
         .replace("%%FOOTER_LEFT%%", footer_left)
         .replace("%%FOOTER_LINKS%%", footer_links)
         .replace("%%PAGE_ID%%", page_id)
+        .replace("SSGROOT/", root_rel)
     )
 
 
@@ -1104,15 +755,13 @@ EXT_ARROW = (
 )
 
 
-def body_text(text):
-    """Prose of a post source: no frontmatter, no fenced code chunks."""
-    _, body = parse_frontmatter(text)
-    return re.sub(r"^```.*?^```[ \t]*$", "", body, flags=re.DOTALL | re.MULTILINE)
-
-
-def read_time(text):
-    """Estimate reading time in minutes (200 wpm)."""
-    words = len(re.findall(r"\w+", text))
+def read_time(html):
+    """Estimate reading time in minutes (200 wpm), code left out. Each symbol in
+    an equation counts as a word, but not its brackets."""
+    html = re.sub(r"<pre\b.*?</pre>", "", html, flags=re.DOTALL)
+    words = len(re.findall(r"\w+", strip_tags(_MATH_RE.sub(" ", html))))
+    for equation in _MATH_RE.findall(html):
+        words += len(re.findall(r"<m[inot](?:ext)?\b[^>]*>[^<()\[\]]", equation))
     minutes = max(1, round(words / 200))
     return f"{minutes} min"
 
@@ -1145,11 +794,16 @@ def strip_tags(html):
     return unescape(re.sub(r"<[^>]+>", " ", html))
 
 
-def abstract_block(text, anchor=""):
-    """An "Abstract." paragraph block; text is markdown (math allowed)."""
-    # YAML block scalars keep line breaks, which nl2br would turn into <br>
-    text = re.sub(r"(?<!\n)\n(?!\n)", " ", str(text).strip())
-    inner, _ = render_markdown(text)
+def text_of(html):
+    """HTML as plain text, its maths in ordinary letters."""
+    html = _MATH_RE.sub(lambda m: unicodedata.normalize("NFKC", re.sub(r"<[^>]+>", "", m.group())), html)
+    html = re.sub(r"</?(?:a|b|code|em|i|strong)\b[^>]*>", "", html)  # these can be next to a comma
+    return re.sub(r"\s+", " ", strip_tags(html)).strip()
+
+
+def abstract_block(inner, anchor=""):
+    """An "Abstract." paragraph block, of HTML or a line of plain text."""
+    inner = inner if "<p>" in inner else f"<p>{inner}</p>"
     inner = re.sub(
         r"^\s*<p>", '<p><span class="abstract-label">Abstract.</span> ', inner, count=1
     )
@@ -1229,34 +883,29 @@ def date_from_slug(slug):
     return None
 
 
-def find_posts():
-    """Return list of post dicts sorted newest first.
+def find_posts(drafts=False):
+    """Return (posts, drafts left out): post dicts sorted newest first, and the
+    slugs of any drafts, unless drafts is true. Those aren't even compiled, so a
+    half-written one is never in the way.
 
     Posts are dated subdirectories inside pages/ (name starts with YYYY-MM-DD).
     """
-    posts = []
+    posts, skipped = [], []
     if not PAGES_DIR.exists():
-        return posts
+        return posts, skipped
 
-    for entry in PAGES_DIR.iterdir():
-        if not entry.is_dir():
-            continue
+    for entry in sorted(PAGES_DIR.iterdir()):
         slug = entry.name
-        if not re.match(r"^\d{4}-\d{2}-\d{2}", slug):
+        if not entry.is_dir() or not re.match(r"^\d{4}-\d{2}-\d{2}", slug):
+            continue
+        source_file = next(iter([p for p in [entry / "index.typ"] if p.exists()] or sorted(entry.glob("*.typ"))), None)
+        if source_file is None:
+            continue
+        if not drafts and re.search(r"^\s*draft:\s*true\b", source_file.read_text(), re.MULTILINE):
+            skipped.append(slug)
             continue
 
-        rmd_file = entry / "index.Rmd"
-        if rmd_file.exists():
-            source_file = rmd_file
-        else:
-            candidates = sorted(entry.glob("*.Rmd"))
-            if not candidates:
-                continue
-            source_file = candidates[0]
-
-        text = source_file.read_text()
-        meta, _ = parse_frontmatter(text)
-
+        meta, body = load_typ(source_file)
         date = to_date(meta["date"]) if "date" in meta else None
         if date is None:
             date = date_from_slug(slug) or datetime.date(1970, 1, 1)
@@ -1268,18 +917,19 @@ def find_posts():
                 "path": source_file,
                 "dir": source_file.parent,
                 "meta": meta,
+                "body": body,
                 "date": date,
                 "kind": kind,
                 "is_note": kind == "note",
                 "is_draft": bool(meta.get("draft")),
-                "read_time": read_time(body_text(text)),
+                "read_time": read_time(body),
                 "headings": [],
                 "excerpt": "",
             }
         )
 
     posts.sort(key=lambda p: p["date"], reverse=True)
-    return posts
+    return posts, skipped
 
 
 def find_series(posts):
@@ -1346,7 +996,7 @@ def revisions_html(revs):
         rows += (
             f'<li{cls}><span class="rev-v">v{v}</span>'
             f'<time class="rev-date" datetime="{ds}">{ds}</time>'
-            f'<span class="rev-note">{render_inline(note)}</span></li>'
+            f'<span class="rev-note">{note}</span></li>'
         )
     return (
         '<section class="revisions" id="revisions" aria-label="Revisions">'
@@ -1358,15 +1008,32 @@ def revisions_html(revs):
 PDF_BUTTON = '<button type="button" class="print-link">PDF</button>'
 
 
-def add_pdf(post, cfg, html, out_dir):
+def add_pdf(post, cfg, html, out_dir, label, author, details):
     """Make the post's PDF and return its HTML, linking to it."""
     name = re.sub(r"^\d{4}-\d{2}-\d{2}-?", "", post["slug"]) or post["slug"]
     css = load_css()
     if (post["dir"] / "style.css").exists():
         css += (post["dir"] / "style.css").read_text()
-    url = f"{cfg['base_url'].rstrip('/')}/posts/{post['slug']}/" if cfg["base_url"] else ""
+    site = {
+        "label": label,
+        "author": author,
+        "details": details,
+        "url": f"{cfg['base_url'].rstrip('/')}/posts/{post['slug']}/" if cfg["base_url"] else "",
+        "terms": {
+            term: entry["slug"]
+            for term in map(unescape, re.findall(r'<a class="gloss" data-term="([^"]*)"', post["body"]))
+            if (entry := lookup_term(term))
+        },
+    }
+    diagrams = {
+        path: Diagrams(css).diagram(svg)
+        for path in re.findall(r'<img src="([^"]*)"', post["body"] + str(post["meta"].get("lead_figure", "")))
+        if (svg := themed_svg(path, post["dir"], maths=False))
+    }
     try:
-        warnings = write_pdf(html, post, css, ROOT, out_dir / "assets" / f"{name}.pdf", url)
+        warnings = write_pdf(
+            post["path"], ROOT, out_dir / "assets" / f"{name}.pdf", site, diagrams, code_listings(post["body"])
+        )
     except RuntimeError as e:
         print(f"  warn  no PDF for {post['slug']}: {e}")
         return html
@@ -1377,49 +1044,26 @@ def add_pdf(post, cfg, html, out_dir):
 
 
 def build_post(post, cfg, older=None, newer=None, series=None):
-    text = knit_rmd(post["path"])
-    _, body = parse_frontmatter(text)
     meta = post["meta"]
     is_note = post["is_note"]
     is_essay = post["kind"] == "essay"
     out_dir, root_rel = out_path_for_post(post)
 
     lead = "" if is_note else meta.get("lead_figure", "")
-    content_html, toc_html, md = render(body)
-    refs = md.ssg_refs
-    content_html = inline_figures(content_html, post["dir"], start=2 if lead else 1, refs=refs)
-    content_html = mark_knitr_output(content_html)
-    content_html, notes = lift_notes(content_html)
-    content_html, *notes = [mark_dialogue(mark_attributions(x)) for x in [content_html, *notes]]
-    content_html = set_notes(content_html, notes)
-    content_html, toc_html = number_sections(content_html, toc_html, refs)
-    content_html = resolve_xrefs(content_html, refs)
-    content_html = content_html.replace("SSGROOT/", root_rel)
-    for term in md.ssg_terms:
+    terms = set()
+    content_html, toc_html = contents(finish(post["body"], post["dir"], terms))
+    content_html = content_html
+    for term in terms:
         GLOSSARY_USES.setdefault(term, {})[post["slug"]] = post
 
     # for search: headings and the opening text
-    prose = re.sub(
-        r'<sup class="aside-ref">.*?</sup>|SSGLIFTED\d+END|<sup id="fnref.*?</sup>',
-        "",
-        lift_notes(smarten(content_html))[0],
-        flags=re.DOTALL,
-    )
-    post["headings"] = [
-        re.sub(r"\s+", " ", strip_tags(h)).strip()
-        for h in re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", prose, re.DOTALL)
-    ]
-    post["excerpt"] = re.sub(r"\s+", " ", strip_tags(prose)).strip()[:600]
+    prose = without_notes(content_html)
+    post["headings"] = [text_of(h) for h in re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", prose, re.DOTALL)]
+    post["excerpt"] = text_of(prose)[:600]
 
     title = meta.get("title", post["slug"])
     subtitle = meta.get("description", meta.get("subtitle", ""))
     abstract = "" if is_note else meta.get("abstract", "")
-    math = (
-        has_math(body)
-        or has_math(str(abstract))
-        # glossary previews may show maths even if the post has none
-        or any(has_math(GLOSSARY[t]["definition"]) for t in md.ssg_terms)
-    )
     author = meta.get("author", cfg.get("author", ""))
     if isinstance(author, list):
         author = ", ".join(a["name"] if isinstance(a, dict) else a for a in author)
@@ -1558,15 +1202,12 @@ def build_post(post, cfg, older=None, newer=None, series=None):
             )
         if lead:
             caption = meta.get("lead_caption", "")
-            media = themed_svg(lead, post["dir"]) or f'<img src="{lead}" alt="{escape(caption)}">'
-            header += (
-                f'<figure class="lead-figure"><div class="fig-media">{media}</div>'
-                f"<figcaption><b>Figure 1.</b> {caption}</figcaption></figure>"
-            )
+            figure = f'<div class="fig-media">{lead}</div><figcaption><b>Figure 1.</b> {caption}</figcaption>'
+            header += f'<figure class="lead-figure">{set_figures(figure, post["dir"])}</figure>'
         header += "</header>"
 
         # ── contents
-        if "<li" in toc_html:
+        if toc_html:
             if abstract:
                 toc_html = toc_html.replace("<ul>", '<ul><li><a href="#abstract">Abstract</a></li>', 1)
             if revs:
@@ -1585,7 +1226,7 @@ def build_post(post, cfg, older=None, newer=None, series=None):
             toc_toggle = ""
 
         abstract_html = abstract_block(abstract, anchor="abstract") if abstract else ""
-        rev_html = resolve_xrefs(revisions_html(revs), refs) if revs else ""
+        rev_html = revisions_html(revs) if revs else ""
         body_html = (
             f'<article class="post{" has-lead" if lead else ""}">'
             f"{header}"
@@ -1600,7 +1241,7 @@ def build_post(post, cfg, older=None, newer=None, series=None):
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Copy everything in the post directory, including the .Rmd source
+    # Copy everything in the post directory, including its .typ source
     # (the byline's Source link points at it).
     for asset in post["dir"].iterdir():
         dst = out_dir / asset.name
@@ -1612,9 +1253,10 @@ def build_post(post, cfg, older=None, newer=None, series=None):
             shutil.copy2(asset, dst)
 
     if not is_note:
-        body_html = add_pdf(post, cfg, body_html, out_dir)
+        details = " · ".join(text_of(v) for k, v, _ in cells if k not in ("Author", "Source"))
+        body_html = add_pdf(post, cfg, body_html, out_dir, text_of(label), text_of(author), details)
 
-    # A post's own stylesheet (e.g. for its diagrams) sits next to index.Rmd.
+    # A post's own stylesheet (e.g. for its diagrams) sits next to index.typ.
     head_extra = ""
     if (post["dir"] / "style.css").exists():
         head_extra = '<link rel="stylesheet" href="style.css">'
@@ -1624,7 +1266,6 @@ def build_post(post, cfg, older=None, newer=None, series=None):
         body_html,
         cfg,
         root_rel=root_rel,
-        math=math,
         page_id="note" if is_note else "post",
         head_extra=head_extra,
     )
@@ -1642,7 +1283,7 @@ def build_index(posts, cfg):
     if cfg["role"]:
         head += f'<p class="home-role">{cfg["role"]}</p>'
     if cfg["abstract"]:
-        head += abstract_block(cfg["abstract"])
+        head += abstract_block(render_all([cfg["abstract"]])[0])
     if cfg["now"]:
         head += (
             '<section class="now" aria-label="Now"><p><b>Definition 1</b> (Now). '
@@ -1767,7 +1408,7 @@ def reading_main():
                 q = POSTS_BY_SLUG[s]
                 what = "note" if q["is_note"] else ("essay" if q["kind"] == "essay" else "post")
                 links.append(f'<a class="xref" href="posts/{s}/index.html">→ {what}: {q["meta"].get("title", s)}</a>')
-        take = render_inline(r["take"]) if r.get("take") else ""
+        take = r["take"]
         take_html = f'<p class="reading-take">{take} {" ".join(links)}</p>' if (take or links) else ""
         return (
             f'<li class="reading-item" id="r-{r["id"]}" data-type="{escape(str(r.get("type", "")))}" '
@@ -1796,7 +1437,6 @@ def reading_main():
 def glossary_main():
     items = ""
     for slug, e in sorted(GLOSSARY.items(), key=lambda kv: kv[1]["term"].lower()):
-        defn, _ = render_markdown(e["definition"])
         uses = sorted(GLOSSARY_USES.get(slug, {}).values(), key=lambda p: p["date"], reverse=True)
         used = ""
         if uses:
@@ -1808,23 +1448,22 @@ def glossary_main():
                 )
                 + "</p>"
             )
-        items += f'<div class="gloss-entry" id="g-{slug}"><dt>{e["term"]}</dt><dd>{defn}{used}</dd></div>'
+        items += f'<div class="gloss-entry" id="g-{slug}"><dt>{e["term"]}</dt><dd>{e["html"]}{used}</dd></div>'
     return f'<dl class="glossary">{items}</dl>'
 
 
-def build_page(rmd_file, cfg, posts=None):
-    """Build a static page from pages/name.md, or from (stem, meta) for a
+def build_page(source, cfg, posts=None):
+    """Build a static page from pages/name.typ, or from (stem, meta) for a
     generated page with no source file."""
-    if isinstance(rmd_file, tuple):
-        stem, meta, body = rmd_file[0], rmd_file[1], ""
+    if isinstance(source, tuple):
+        stem, meta, body = *source, ""
     else:
-        stem = rmd_file.stem
-        meta, body = parse_frontmatter(rmd_file.read_text())
+        stem = source.stem
+        meta, body = load_typ(source)
 
-    content_html, _ = render_markdown(body)
-    math = has_math(body)
-    if meta.get("layout") == "glossary":
-        math = math or any(has_math(e["definition"]) for e in GLOSSARY.values())
+    content_html = contents(finish(body, PAGES_DIR))[0]
+    # sections are numbered in posts only
+    content_html = re.sub(r'(<h\d[^>]*) class="sec-[^"]*">(?:<span class="secnum">.*?</span>)?', r"\1>", content_html)
     title = meta.get("title", stem.replace("-", " ").title())
     intro = (
         f'<div class="page-intro prose">{content_html}</div>' if body.strip() else ""
@@ -1851,7 +1490,6 @@ def build_page(rmd_file, cfg, posts=None):
         f'<div class="split-body">{main}</div></div>',
         cfg,
         root_rel="",
-        math=math,
         page_id=stem,
     )
 
@@ -1863,8 +1501,7 @@ def build_page(rmd_file, cfg, posts=None):
 def write_glossary_index():
     data = {}
     for slug, e in GLOSSARY.items():
-        defn, _ = render_markdown(e["definition"])
-        data[slug] = {"term": smarten(e["term"]), "html": smarten(defn), "uses": len(GLOSSARY_USES.get(slug, {}))}
+        data[slug] = {"term": smarten(e["term"]), "html": smarten(e["html"]), "uses": len(GLOSSARY_USES.get(slug, {}))}
     (OUT_DIR / "glossary-index.js").write_text("window.__GLOSSARY__ = " + json.dumps(data) + ";")
 
 
@@ -1874,7 +1511,7 @@ def write_search_index(posts, cfg):
     for p in posts:
         m = p["meta"]
         text = " ".join(
-            smarten(str(x))
+            text_of(smarten(str(x)))
             for x in [m.get("description", ""), m.get("abstract", ""), " · ".join(p["headings"])]
             if x
         )
@@ -1882,10 +1519,10 @@ def write_search_index(posts, cfg):
             text = (text + " " + p["excerpt"]).strip()
         items.append(
             {
-                "title": strip_tags(smarten(str(m.get("title", p["slug"])))).strip(),
+                "title": text_of(smarten(str(m.get("title", p["slug"])))),
                 "url": f"posts/{p['slug']}/index.html",
                 "kind": "note" if p["is_note"] else "post",
-                "field": str(m.get("field", "")),
+                "field": text_of(str(m.get("field", ""))),
                 "text": re.sub(r"\s+", " ", text)[:1500],
             }
         )
@@ -1896,7 +1533,7 @@ def write_search_index(posts, cfg):
                 "url": f"reading.html#r-{r['id']}",
                 "kind": "reading",
                 "field": str(r.get("field", "")),
-                "text": " ".join(smarten(str(r.get(k, ""))) for k in ("authors", "venue", "take")),
+                "text": " ".join(text_of(smarten(str(r.get(k, "")))) for k in ("authors", "venue", "take")),
             }
         )
     for proj in cfg.get("projects", []):
@@ -1916,7 +1553,7 @@ def write_search_index(posts, cfg):
                 "url": f"glossary.html#g-{slug}",
                 "kind": "glossary",
                 "field": "",
-                "text": re.sub(r"\s+", " ", strip_tags(smarten(render_markdown(e["definition"])[0]))).strip(),
+                "text": text_of(smarten(e["html"])),
             }
         )
     (OUT_DIR / "search-index.js").write_text(
@@ -1938,7 +1575,7 @@ def cmd_build(drafts=False):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     # Write CSS
-    (OUT_DIR / "style.css").write_text(load_css())
+    (OUT_DIR / "style.css").write_text(load_css() + MATH_CSS_HEAD + math_css())
     print("  css   → style.css")
 
     # Copy theme assets (js, etc.) to output root
@@ -1950,14 +1587,11 @@ def cmd_build(drafts=False):
         shutil.copy2(font, OUT_DIR / "fonts" / font.name)
     print("  theme → copied")
 
-    posts = find_posts()
-    if not drafts:
-        for post in [p for p in posts if p["is_draft"]]:
-            out_dir, _ = out_path_for_post(post)
-            if out_dir.exists():
-                shutil.rmtree(out_dir)
-            print(f"  draft → skipped {post['slug']}")
-        posts = [p for p in posts if not p["is_draft"]]
+    posts, skipped = find_posts(drafts)
+    for slug in skipped:
+        if (OUT_DIR / "posts" / slug).exists():
+            shutil.rmtree(OUT_DIR / "posts" / slug)
+        print(f"  draft → skipped {slug}")
     POSTS_BY_SLUG.clear()
     POSTS_BY_SLUG.update({p["slug"]: p for p in posts})
     series = find_series(posts)
@@ -1976,7 +1610,7 @@ def cmd_build(drafts=False):
 
     # Pages come after posts: the writing page, glossary and search use what
     # the posts' builds collected.
-    sources = sorted(PAGES_DIR.glob("*.md")) if PAGES_DIR.exists() else []
+    sources = sorted(PAGES_DIR.glob("*.typ")) if PAGES_DIR.exists() else []
     stems = {s.stem for s in sources}
     for src in sources:
         build_page(src, cfg, posts=posts)
@@ -2023,87 +1657,74 @@ def cmd_new(title, note=False):
     name = f"{today}-{slug}"
     post_dir = PAGES_DIR / name
     post_dir.mkdir(parents=True, exist_ok=True)
-    rmd_file = post_dir / "index.Rmd"
-    if rmd_file.exists():
-        print(f"Already exists: {rmd_file}")
+    typ_file = post_dir / "index.typ"
+    if typ_file.exists():
+        print(f"Already exists: {typ_file}")
         return
     if note:
-        rmd_file.write_text(f"""---
-title: "{title}"
-date: {today}
-draft: true   # remove when finished
-kind: note
-field: ""
-# from: 2026-01-01-some-post      # what it grew out of
-# became: 2026-02-01-later-post   # what it turned into
----
+        typ_file.write_text(f"""\
+#import "/theme/post.typ": *
+
+#show: post.with(
+  title: {string(title)},
+  date: "{today}",
+  draft: true,  // remove when finished
+  kind: "note",
+  field: "",
+  // from: "2026-01-01-some-post",     // what it grew out of
+  // became: "2026-02-01-later-post",  // what it turned into
+)
 
 A short observation. Notes can use maths, code, glossary links and
-:aside[margin notes] like posts do.
+#aside[margin notes] like posts do.
 """)
-        print(f"Created: {rmd_file}")
+        print(f"Created: {typ_file}")
         return
-    rmd_file.write_text(f"""---
-title: "{title}"
-description: |
-  One-line summary of the post.
-author: ""
-date: {today}
-draft: true   # remove when finished
-field: ""
-kind: research note   # or: essay, note
-# abstract: |
-#   What the post shows, in two sentences.
-# code: https://github.com/…
-# lead_figure: assets/lead.svg
-# lead_caption: One-sentence takeaway of the whole post.
-# series: "Series name"
-# part: 1
-# series_upcoming: ["Title of a later part"]
-# revisions:
-#   - date: {today}
-#     note: What changed.
----
+    typ_file.write_text(f"""\
+#import "/theme/post.typ": *
 
-:::epigraph
-An optional opening quote.
+#show: post.with(
+  title: {string(title)},
+  description: "One-line summary of the post.",
+  author: "",
+  date: "{today}",
+  draft: true,  // remove when finished
+  field: "",
+  kind: "research note",  // or: essay, note
+  // abstract: [What the post shows, in two sentences.],
+  // code: "https://github.com/…",
+  // lead_figure: image("assets/lead.svg"),
+  // lead_caption: [One-sentence takeaway of the whole post.],
+  // series: "Series name",
+  // part: 1,
+  // series_upcoming: ("Title of a later part",),
+  // revisions: ((date: "{today}", note: [What changed.]),),
+)
 
-— Author, *Work*
-:::
+#epigraph(attribution: [Author, _Work_])[An optional opening quote.]
 
 Write your post here.
 
-## Section heading {{#sec-intro}}
+= Section heading <sec-intro>
 
-Body text. Inline math: $E = mc^2$. A numbered equation:
+Body text. Inline math: $E = m c^2$. A numbered equation:
 
-$$
-\\int_0^\\infty e^{{-x^2}} \\, dx = \\frac{{\\sqrt{{\\pi}}}}{{2}} \\label{{eq:gauss}}
-$$
+$ integral_0^oo e^(-x^2) dif x = sqrt(pi) / 2 $ <eq:gauss>
 
-```{{r example-plot, echo=FALSE}}
-# R code chunks work here; JS widgets become PNG via webshot2
-```
+#aside[A margin note. It can hold anything a post can, such as a figure.]
 
-:::thm Theorem {{#thm-main}}
-State a theorem here. *Markdown* works inside.
-:::
+#thm[State a theorem here. _Markup_ works inside.] <thm-main>
 
-:::pf
-The idea of the proof.
+#pf[
+  The idea of the proof.
 
-:::step First step
-The working.
-:::
+  #step[First step][The working.]
+  #step[Second step][More working.]
+]
 
-:::step Second step
-More working.
-:::
-:::
-
-By @thm-main and \\eqref{{eq:gauss}}, see @sec-intro.
+By @thm-main and @eq:gauss, see @sec-intro.
 """)
-    print(f"Created: {rmd_file}")
+    print(f"Created: {typ_file}")
 
 
 # ── Entry point ───────────────────────────────────────────────────────────────
@@ -2130,4 +1751,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except TypstError as e:
+        sys.exit(f"\n{e}")
